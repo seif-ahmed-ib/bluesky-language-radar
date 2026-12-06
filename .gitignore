@@ -43,3 +43,21 @@ Thumbs.db
 # Private AI audit reports
 /reviews/*
 !/reviews/README.md
+
+# Private AI review artifacts
+CODEX-M*.md
+CLAUDE-M*.md
+CHATGPT-M*.md
+GEMINI-M*.md
+*compatibility_audit_gemini*.md
+private-audit.md
+
+# Additional runtime storage
+/checkpoints/
+/nifi/content_repository/
+/nifi/provenance_repository/
+/nifi/flowfile_repository/
+/nifi/database_repository/
+/nifi/state/
+/nifi/work/
+/kafka/data/

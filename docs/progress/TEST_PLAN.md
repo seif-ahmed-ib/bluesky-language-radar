@@ -36,3 +36,11 @@ All project tests NOT RUN. The three historical legacy smoke results are not new
 | S06 | K/L | Before/after legacy regression | NOT RUN |
 
 Each run: UTC, owner, tested SHA, versions, profile/topic, fixture/provenance, steps, expected, actual, status, sanitized evidence, retest. O01 Broadcast/O02 dedup deferred. L owns plan and evidence acceptance.
+
+## Additional acceptance criteria
+
+- T05: Send additional events after restart. Verify resumed offsets and state using the same checkpoint. Explain duplicates and console reprints.
+- T06: Verify queue growth, backpressure, downstream recovery and controlled drain. Distinguish queued records from possible live-source losses.
+- S04: Proposed 60-minute continuous run. Monitor memory, CPU, Kafka lag, NiFi queues and disk usage. Acceptance thresholds remain pending D09 approval.
+
+All runtime tests remain NOT RUN until actual execution and evidence collection.

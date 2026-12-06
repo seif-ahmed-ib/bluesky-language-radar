@@ -27,7 +27,7 @@
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "pattern": "^(?!und$|zxx$)[a-z]{2,3}$"
+        "pattern": "^(?!und$|zxx$)[a-z]{2,3}(?![\\s\\S])"
       }
     },
     "source_mode": {
