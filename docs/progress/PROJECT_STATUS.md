@@ -18,3 +18,9 @@ Gate: owner tests + full repository Codex audit + Seif approval before closure. 
 - Final independent review and leader approval remain pending.
 - Collaborator onboarding intentionally deferred until foundation preparation is complete.
 - All project runtime tests remain NOT RUN.
+
+## Foundation merge and team preparation
+- PR 1 merged successfully at a70ff01 following independent review and leader approval.
+- Five proposed work packages prepared for four members.
+- Team assignments, component branches and invitations remain pending.
+- M00 and M01 remain open. All runtime tests remain NOT RUN.

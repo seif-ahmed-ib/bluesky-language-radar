@@ -2,7 +2,7 @@
 University Project 2 — real-time language analytics on genuine Bluesky Jetstream post events.
 
 ## Start here
-Read [the four-member handbook v1.2](docs/team/Bluesky_Language_Radar_Team_Handbook_Compact_v1.2_4_Members.pdf), [team assignments](docs/team/TEAM_ASSIGNMENTS.md), [decisions](docs/decisions/DECISION_LOG.md), and [status](docs/progress/PROJECT_STATUS.md). The handbook is the working baseline, not a runtime certification. Current milestone: M01. M00 source audit and retrospective repository review remain open.
+Read [the four-member handbook v1.2](docs/team/Bluesky_Language_Radar_Team_Handbook_Compact_v1.2_4_Members.pdf), [team assignments](docs/team/TEAM_ASSIGNMENTS.md), [decisions](docs/decisions/DECISION_LOG.md), and [status](docs/progress/PROJECT_STATUS.md). The handbook is the working baseline, not a runtime certification. Current milestone: M01. Retrospective repository review completed. Foundation merged through PR #1. M00 source reconciliation and M00/M01 closure remain open.
 
 ## Architecture
 A: Jetstream / recorded / manual → NiFi → Kafka → Spark Structured Streaming → console.
@@ -16,3 +16,6 @@ Use feature branches and PRs. Only Seif approves and merges. Reversible scaffold
 
 ## Security and submission
 Private repository. No tokens, credentials, raw stream captures, personal identifiers, binaries, runtime checkpoints or logs in Git. Review staged content and exported flows/screenshots. See CONTRIBUTING.md and AGENTS.md. Academic source files stay local unless sharing permission is confirmed.
+
+## Team work packages
+See [Team Work Packages v1.0](docs/team/work-packages/README.md) for role responsibilities, implementation gates, tests and acceptance criteria.
