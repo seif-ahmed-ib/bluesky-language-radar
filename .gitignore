@@ -1,0 +1,63 @@
+# Runtime files
+/runtime/
+/data/fallback/
+/tools/
+/downloads/
+/nifi/conf/
+/nifi/logs/
+/kafka/logs/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Spark
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
+*.pfx
+
+# Logs and temporary files
+*.log
+*.tmp
+*.class
+
+# IDE and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Private AI audit reports
+/reviews/*
+!/reviews/README.md
+
+# Private AI review artifacts
+CODEX-M*.md
+CLAUDE-M*.md
+CHATGPT-M*.md
+GEMINI-M*.md
+*compatibility_audit_gemini*.md
+private-audit.md
+
+# Additional runtime storage
+/checkpoints/
+/nifi/content_repository/
+/nifi/provenance_repository/
+/nifi/flowfile_repository/
+/nifi/database_repository/
+/nifi/state/
+/nifi/work/
+/kafka/data/

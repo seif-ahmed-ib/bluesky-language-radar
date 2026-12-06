@@ -1,0 +1,16 @@
+{
+  "status": "DRAFT_NOT_APPROVED",
+  "bootstrap_servers": "localhost:9092",
+  "topic": "bluesky-languages",
+  "window_seconds": 60,
+  "watermark_seconds": 120,
+  "trigger_seconds": 5,
+  "pending_decisions": [
+    "D01",
+    "D03",
+    "D05",
+    "D06",
+    "D07",
+    "D09"
+  ]
+}

@@ -1,0 +1,2 @@
+# Viva preparation
+Every member must explain the full pipeline, not only their component. L: tradeoffs, contracts, integration, failure and rubric. N: processors/services, filtering, normalization, queue backpressure, Kafka publish. K/P: KRaft, topics/partitions/offsets, isolation, delivery callbacks, reconnect and manual/replay. S: explicit schema, event time, windows, denominator, watermark, output modes and checkpoint recovery. Prepare actual evidence and explanations of limitations; no invented results.
