@@ -1,0 +1,45 @@
+# Runtime files
+/runtime/
+/data/fallback/
+/tools/
+/downloads/
+/nifi/conf/
+/nifi/logs/
+/kafka/logs/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Spark
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.p12
+*.pfx
+
+# Logs and temporary files
+*.log
+*.tmp
+*.class
+
+# IDE and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Private AI audit reports
+/reviews/*
+!/reviews/README.md

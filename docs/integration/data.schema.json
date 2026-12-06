@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "C01 candidate \u2014 NOT APPROVED",
+  "description": "D05 pending. Raw token checks, duplicate keys and Spark timestamp bounds need separate validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_time_us",
+    "languages",
+    "source_mode"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "event_time_us": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854775807
+    },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?!und$|zxx$)[a-z]{2,3}$"
+      }
+    },
+    "source_mode": {
+      "enum": [
+        "live",
+        "recorded",
+        "manual"
+      ]
+    }
+  }
+}
