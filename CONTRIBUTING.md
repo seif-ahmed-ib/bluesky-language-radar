@@ -1,5 +1,5 @@
 # Collaboration
-Private repository; Seif owns it, three collaborators receive Write access when invited. No direct pushes to main, including by the owner. Platform branch protection where supported; if unavailable, policy still applies and leader verifies compliance. Do not make public without academic permission and leader approval.
+Public repository planned; Seif owns it, three collaborators receive Write access when invited. No direct pushes to main, including by the owner. Platform branch protection where supported; if unavailable, policy still applies and leader verifies compliance. Do not make public without academic permission and leader approval.
 
 ## Workflow
 1. Update local main (`git switch main`, `git pull --ff-only`), then create or switch to your assigned feature branch.
@@ -12,7 +12,7 @@ If a credential leaks: report to Seif immediately, revoke/rotate it, and coordin
 
 ## Main branch governance
 Server-side branch protection is currently unavailable; the API returned HTTP 403.
-Keep the repository private.
+Keep sensitive material private regardless of repository visibility.
 Direct pushes to main are prohibited for all members, including the owner.
 Seif must review the PR diff, exact head SHA, test evidence and privacy checks before merging.
 Any change to the reviewed head requires another review.
