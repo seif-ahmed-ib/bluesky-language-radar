@@ -15,7 +15,7 @@ Ubuntu 24.04 WSL2; JDK 21 for Kafka/Spark; JDK 11 for NiFi pending TA exception;
 Use feature branches and PRs. Only Seif approves and merges. Reversible scaffolding may start; freeze interfaces at M02, runtime at M03, source extraction at M04, broker-dependent integration at M05. See [draft contracts](docs/integration/INTEGRATION_CONTRACT.md) and [tests](docs/progress/TEST_PLAN.md). Setup/startup commands and five-window runbook will be implemented by owners at the relevant gates; do not assume launchers exist.
 
 ## Security and submission
-Private repository. No tokens, credentials, raw stream captures, personal identifiers, binaries, runtime checkpoints or logs in Git. Review staged content and exported flows/screenshots. See CONTRIBUTING.md and AGENTS.md. Academic source files stay local unless sharing permission is confirmed.
+Public repository planned, pending release clearance and final verification. No tokens, credentials, raw stream captures, personal identifiers, binaries, runtime checkpoints or logs in Git. Review staged content and exported flows/screenshots. See CONTRIBUTING.md and AGENTS.md. Academic source files stay local unless sharing permission is confirmed.
 
 ## Team work packages
 See [Team Work Packages v1.0](docs/team/work-packages/README.md) for role responsibilities, implementation gates, tests and acceptance criteria.

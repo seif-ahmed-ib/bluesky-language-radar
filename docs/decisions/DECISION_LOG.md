@@ -24,3 +24,12 @@ Record approval date, decision text, evidence, affected owners and SHA here. No 
 All AI review reports are private to the Team Leader and must not be committed to GitHub.
 This decision supersedes earlier instructions about importing review reports.
 Mandatory milestone audits remain unchanged.
+
+## Repository visibility decision - 2026-12-07
+- Seif approved the planned public visibility and exposure of his historical commit email.
+- Preserve all branches, commits, attribution and required AI provenance.
+- Public release remains subject to academic clearance and final verification.
+- All AI reports, credentials, raw captures and runtime artifacts remain private.
+- Configure and verify branch protection after publication.
+- Seif remains the sole authorized merge approver under team policy.
+- This decision supersedes earlier private-only guidance in the handbook and decision log upon authorized publication. Until then, the repository remains private.
