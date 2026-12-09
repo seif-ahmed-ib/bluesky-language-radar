@@ -22,7 +22,7 @@ These are role placeholders, not named assignments. Do not invite anyone or assu
 - [Compatibility matrix](../../environment/COMPATIBILITY_MATRIX.md), [test plan](../../progress/TEST_PLAN.md), [demo runbook](../DEMO_RUNBOOK.md).
 - [Contribution policy](../../../CONTRIBUTING.md), [agent instructions](../../../AGENTS.md).
 
-The official academic instructions govern required scope. Later owner-approved decisions supersede older handbook examples. The checked-in schema corrects the handbook's old regex; neither is a frozen contract. Use the versioned schema as the current draft, not a copied handbook regex. All target versions, proposed limits, runtime paths and output modes remain gated. Private review reports stay outside the repository.
+Use the [controlling execution addendum](../../../README.md#engineering-execution) and [M02 contracts](../../integration/INTEGRATION_CONTRACT.md). The PDF provides historical technical guidance and current role context. All target versions, proposed limits, runtime paths and output modes remain gated. Private reviews stay outside Git.
 
 ## Execution gates and handoffs
 
@@ -33,10 +33,10 @@ The official academic instructions govern required scope. Later owner-approved d
 | M02 | C01–C06, file interfaces, fixtures and independent expected outputs reviewed/approved | L with N/K/P/S; TA where needed |
 | M03 | Isolated runtime recipe, actual versions, paths, Java per process, legacy comparison | K/L; N/S/P verify clients; broker/connector proof at M05 |
 | M04 | Genuine source shape and safe capture approach verified; 10-minute source evidence | N/P/L; no raw identifying archives |
-| M05 | Persistent broker, topics, actual client and connector proof | K with N/P/S; approved environment |
-| M06/M07/M08 | NiFi, Python and Spark component deliverables | N and P depend on M02/M04/M05; S depends on M02/M05 and approved runtime |
-| M09 | Manual input, both adapters and integration readiness | P/N/S/L |
-| M10/M11 | Live paths A and B with shared Kafka/Spark | L with all owners |
+| M05 | Minimum Kafka/Spark/output proof and compatible connector | K/S with L |
+| M06/M07 | Minimum integrated A/B on shared output; synthetic then permitted genuine pilot extensions | N/P/K/S/L |
+| M08/M09 | Incremental Spark and manual-input work; rerun affected integrated paths | S/P/N/K/L |
+| M10/M11 | Full acceptance of live paths A and B | L with all owners |
 | M12 | Offline replay, NiFi handover, broker failure and checkpoint recovery | All; isolate scenarios |
 | M13/M14 | Evidence for all required tests, submission, demo and viva | L/all |
 
@@ -71,3 +71,9 @@ Limitations / follow-up / retest SHA:
 For kickoff, each role acknowledges its scope, dependencies and DoD. Actual usernames and accepted access are recorded only after the leader sends the assignments. Final submission packaging, checkpoint contents, exact versions, output semantics and the historical 42+8 test target remain open until their stated decisions are accepted.
 
 Use the [M02 contract index](../../integration/INTEGRATION_CONTRACT.md) for current working semantics, including ingress dedup and shared manual input. Handbook technical sections are retained for historical reference. All M02 decisions and runtime results follow their recorded gates.
+
+## Shared Definition of Done
+
+Each owner verifies the adjacent producer/consumer interface, knows the upstream inputs, downstream outputs, failure behavior and evidence, and demonstrates the actual path. Done requires implementation, contract compliance, component tests, adjacent integration tests, relevant end-to-end regression, current documentation, exact-SHA code review, a member-led explanation and linked sanitized evidence. A blocked dependency leaves integration pending even if component evidence is complete.
+
+Each member walks through their own input, logic, output, alternatives, failure and tests, and demonstrates a real or fixture run. Keep functions purposeful, data flow clear and comments for non-obvious choices. Use the [test plan status and evidence rules](../../progress/TEST_PLAN.md#quality-gates-af).

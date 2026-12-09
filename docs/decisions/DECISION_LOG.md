@@ -19,7 +19,7 @@ All rows below remain OPEN. Selected working design is documented in the [M02 ac
 | D11 | CMD4/5 roles, submission channel/date, checkpoint contents and cover sheet, demo evidence | L/TA before demo |
 | D12 | **OPEN proposal:** independent bounded ingress caches, retry of admitted work, graceful/abrupt last-record evidence, compatible restart and isolated reset | L/N/P/K/S · M02, M06–M12 proof |
 | D13 | **OPEN proposal:** stage/offset reconciliation and visible input, aggregate-evidence output and checkpoint paths; confirm output packaging | L/all · M02, M08–M13 proof |
-| D14 | **OPEN proposal:** smallest viable stack; no extra infrastructure, fifth field or downstream dedup in MVP | L/all · M02 |
+| D14 | **OPEN technical approval:** smallest viable stack; no extra infrastructure, fifth field or downstream dedup in MVP. Engineering policy adopted below; this does not freeze the technical design. | L/all · M02 |
 
 Record approval date, decision text, evidence, affected owners and SHA here. No silent changes.
 
@@ -36,3 +36,22 @@ Mandatory milestone audits remain unchanged.
 - Configure and verify branch protection after publication.
 - Seif remains the sole authorized merge approver under team policy.
 - This decision supersedes earlier private-only guidance in the handbook and decision log upon authorized publication. Until then, the repository remains private.
+
+## Engineering policy — approved
+
+Seif mandated the engineering guardrails on 2026-12-09 for M00–M14. Record technical decisions, affected owner sign-off, TA acceptance and runtime evidence separately under D01–D14. The planning baseline does not grant new access or installation permissions.
+
+Classify proposals as **Mandatory Academic Requirement**, **Necessary Engineering Requirement**, **Useful Optional Enhancement** or **Unnecessary Complexity**. Meet applicable academic outcomes first. Defer optional enhancements until clean core regression and explicit Seif approval. Work with the simplest design that proves correctness and can be explained by its owner.
+
+Before a change adds material complexity, answer eight questions:
+
+1. Is it academically required?
+2. Is it necessary for correctness?
+3. What simpler solution meets the need?
+4. What does it cost to integrate and operate?
+5. Can the owning member explain and demonstrate it?
+6. Can the team verify it with actual evidence?
+7. Will it delay required core work?
+8. Is its benefit worth the added complexity?
+
+Defer or reject unjustified work. Record material decisions here. Use the [execution overlay](../progress/PROJECT_STATUS.md#execution-overlay-m00m14), [test gates](../progress/TEST_PLAN.md#quality-gates-af) and [review policy](../../CONTRIBUTING.md).

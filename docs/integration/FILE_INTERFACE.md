@@ -25,3 +25,5 @@ A uses controlled file replay in NiFi and B uses a paced Python reader. Both use
 ## I01 source adapter cross-reference
 
 The candidate Jetstream endpoint, TLS/envelope check and recovery limits are in C03/C04. M04 verifies source details and preserves the ten-minute genuine source smoke test.
+
+The [synthetic integration fixture](../../tests/integration/m02_integration_vectors.json) describes I03 bytes with two identical physical lines. With a retained replay cache, retrying line 1 is a duplicate and line 2 admits independently. This proves the expected local coordinate rule only. N/P verify actual provider discriminators and prepare any exact synthetic source mutations after M04 observation and L review. Genuine T04/T19 evidence is separate.

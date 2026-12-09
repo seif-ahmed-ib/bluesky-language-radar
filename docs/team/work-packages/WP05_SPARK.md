@@ -17,9 +17,9 @@ Read approved Kafka JSON and produce correct windowed counts of posts per langua
 | Gate | Task | Deliverable |
 |---|---|---|
 | M02 | Review approved C01/C05 vectors, time bounds, language normalization/denominator, window/watermark/trigger, console sink/stages, mixed manual output and latency definition. | Reviewed expected-count/share vectors and approved choices |
-| M03/M05 | Work with K on actual matched Spark/Scala Kafka connector and local[*] runtime; verify real Kafka read and cached offline read. | Exact launch evidence, versions and connector proof |
+| M03/M05 | Work with K on the matched Spark/Scala Kafka connector and local[*] runtime. At M05 prove minimum Kafka→shared Spark→visible output and actual offline read. Support both early A/B runs at M06/M07. | Exact launch evidence, versions and connector proof |
 | M08 | `readStream.format("kafka")`, approved bootstrap/subscription/profile, explicit parse and strict raw checks; UTC event time conversion, approved windows/counts/shares. The 60s window, 120s watermark, 5s trigger and sentinel __ALL__ are only candidates until D05–D07 approval. | Shared Spark script and independent fixture comparisons |
-| M08/M09 | Apply approved output strategy; use one bounded Complete demo profile and separately run Append for watermark evidence, with distinct checkpoints and labelled outputs. No downstream dedup in the MVP. Ensure manual input alongside live is demonstrated per approved semantics. | Readable console, mixed input proof and latency measurements |
+| M08/M09 | Apply approved output strategy; use one bounded Complete demo profile and separately run Append for watermark evidence, with distinct checkpoints and labelled outputs. No downstream dedup in the MVP. Prove the manual record's batch/output change in the [C06 oracle](../../integration/C02_C06_CONTRACTS.md#manual-observation-oracle-t12t13) and own output-path preflight with K. | Readable console, mixed input proof and latency measurements |
 | M10–M12 | Verify same code on A and B, genuine replay, finalization/late events and compatible same-profile restart with additional events. Test replay-tail watermark limitation without inventing fake live data. | Counts/shares, actual offsets/state recovery, parity and known limitations |
 
 ## Tests and acceptance
@@ -35,3 +35,5 @@ S participates in T04/T05/T07/T08/T10/T11/T12/T13/T14/T15/T17/T18/T19/T20/T22/T2
 Handoff: N/P supply approved normalized fixture events, K supplies actual broker/profile/connector, L supplies accepted denominator/vectors and receives test evidence. All paths share one Spark codebase.
 
 Viva: driver/executors, lazy evaluation, schema, event time vs processing time, watermark, window counts and shares, output modes, offsets/state/checkpoint recovery.
+
+Use the [shared DoD](README.md#shared-definition-of-done). Verify adjacent topic/profile contracts and rerun affected A/B output checks after feature groups.

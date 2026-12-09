@@ -26,3 +26,7 @@ Public repository planned, pending release clearance and final verification. No 
 
 ## Team work packages
 See [Team Work Packages v1.0](docs/team/work-packages/README.md) for role responsibilities, implementation gates, tests and acceptance criteria.
+
+## Engineering execution
+
+Use [the execution overlay and risk register](docs/progress/PROJECT_STATUS.md#execution-overlay-m00m14), [quality gates and acceptance](docs/progress/TEST_PLAN.md#quality-gates-af), and [shared Definition of Done](docs/team/work-packages/README.md#shared-definition-of-done) as the controlling text addendum to Handbook v1.2. Prove a thin shared Kafka/Spark slice and both ingestion modes early. A genuine Live Pilot is mandatory under the approved privacy/source boundary, with full acceptance later. The original handbook PDF remains available. Use the existing configuration, compatibility matrix and decision log. Academic work and required regression precede optional features.

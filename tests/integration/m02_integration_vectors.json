@@ -58,6 +58,9 @@
   "clean_ingress": {
     "window_start_us": 1796774400000000,
     "window_end_us": 1796774460000000,
+    "event_time_us_for_all_attempts": 1796774401000000,
+    "source_mode_for_expected_wire": "live",
+    "input_scope": "Abstract classification fixture only. Identities are local aliases; N/P map independently verified provider field paths and synthetic tuples at M04.",
     "attempts": [
       {
         "identity": "A",
@@ -191,13 +194,72 @@
     },
     {
       "submission": "same UUID/time retry",
+      "submission_ids": ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000001"],
+      "time_us": 1796774401000000,
+      "langs": ["ar", "en"],
       "expected": "one admission while cache retained"
     },
     {
       "submission": "distinct UUIDs, equal time/tags",
+      "submission_ids": ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"],
+      "time_us": 1796774401000000,
+      "langs": ["ar", "en"],
       "expected": "two admissions"
     }
   ],
+  "replay_file_reference": {
+    "provenance": "Synthetic I03 file-grammar fixture only. No observed source envelope or captured event.",
+    "reference_clock_us": 1796775000000000,
+    "encoding": "UTF-8, LF separators, final LF, no BOM",
+    "physical_lines": [
+      "{\"kind\":\"commit\",\"time_us\":1796774401000000,\"commit\":{\"collection\":\"app.bsky.feed.post\",\"operation\":\"create\",\"record\":{\"langs\":[\"ar\",\"en\"]}}}",
+      "{\"kind\":\"commit\",\"time_us\":1796774401000000,\"commit\":{\"collection\":\"app.bsky.feed.post\",\"operation\":\"create\",\"record\":{\"langs\":[\"ar\",\"en\"]}}}"
+    ],
+    "attempt_line_numbers": [
+      1,
+      1,
+      2
+    ],
+    "expected_dispositions": [
+      "ADMITTED",
+      "DUPLICATE",
+      "ADMITTED"
+    ],
+    "expected_wire_values": [
+      {
+        "schema_version": 1,
+        "event_time_us": 1796774401000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "recorded"
+      },
+      {
+        "schema_version": 1,
+        "event_time_us": 1796774401000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "recorded"
+      }
+    ],
+    "expected_rows": [
+      {
+        "language": "ar",
+        "count": 2,
+        "posts": 2,
+        "share_percent": 100
+      },
+      {
+        "language": "en",
+        "count": 2,
+        "posts": 2,
+        "share_percent": 100
+      }
+    ]
+  },
   "append_watermark": {
     "batches": [
       {
