@@ -2,15 +2,25 @@
   "status": "DRAFT_NOT_APPROVED",
   "bootstrap_servers": "localhost:9092",
   "topic": "bluesky-languages",
+  "partition_count": 1,
+  "schema_version": 1,
   "window_seconds": 60,
   "watermark_seconds": 120,
   "trigger_seconds": 5,
   "pending_decisions": [
     "D01",
+    "D02",
     "D03",
+    "D04",
     "D05",
     "D06",
     "D07",
-    "D09"
+    "D08",
+    "D09",
+    "D10",
+    "D11",
+    "D12",
+    "D13",
+    "D14"
   ]
 }

@@ -1,0 +1,514 @@
+{
+  "status": "SYNTHETIC EXPECTATIONS; no component runtime test performed",
+  "schema_cases": [
+    {
+      "id": "S01",
+      "expected": true,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S02",
+      "expected": true,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "eng"
+        ],
+        "source_mode": "live"
+      }
+    },
+    {
+      "id": "S03",
+      "expected": true,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "pt",
+          "ar",
+          "en"
+        ],
+        "source_mode": "recorded"
+      }
+    },
+    {
+      "id": "S04",
+      "expected": true,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S05",
+      "expected": true,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 4102444799999999,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S06",
+      "expected": false,
+      "value": {
+        "schema_version": 2,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S07",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual",
+        "event_id": "synthetic"
+      }
+    },
+    {
+      "id": "S08",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 0,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S09",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 4102444800000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S10",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": "1796774400000000",
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S11",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": true,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S12",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": null,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S13",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S14",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "ar",
+          "ar"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S15",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "ar",
+          "en",
+          "fr",
+          "de"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S16",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "en\n"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S17",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "ar\r\n"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S18",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "EN"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S19",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "und"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S20",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "zxx"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S21",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "e"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S22",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "engl"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S23",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "12"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S24",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          " en"
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S25",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "en "
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S26",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          1
+        ],
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S27",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": "en",
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S28",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "synthetic"
+      }
+    },
+    {
+      "id": "S29",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": null
+      }
+    },
+    {
+      "id": "S30",
+      "expected": false,
+      "value": {
+        "schema_version": 1,
+        "event_time_us": 1796774400000000,
+        "source_mode": "manual"
+      }
+    },
+    {
+      "id": "S31",
+      "expected": true,
+      "value": {
+        "schema_version": 1.0,
+        "event_time_us": 1796774400000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "manual"
+      }
+    }
+  ],
+  "raw_cases": [
+    {
+      "id": "R01",
+      "raw": "{\"schema_version\":1,\"event_time_us\":1796774400000000,\"languages\":[\"ar\",\"en\"],\"source_mode\":\"manual\"}",
+      "expected_accept": true
+    },
+    {
+      "id": "R02",
+      "raw": "{\"schema_version\":1.0,\"event_time_us\":1796774400000000,\"languages\":[\"ar\",\"en\"],\"source_mode\":\"manual\"}",
+      "expected_accept": false
+    },
+    {
+      "id": "R03",
+      "raw": "{\"schema_version\":1e0,\"event_time_us\":1796774400000000,\"languages\":[\"ar\",\"en\"],\"source_mode\":\"manual\"}",
+      "expected_accept": false
+    },
+    {
+      "id": "R04",
+      "raw": "{\"schema_version\":1,\"schema_version\":1,\"event_time_us\":1796774400000000,\"languages\":[\"ar\",\"en\"],\"source_mode\":\"manual\"}",
+      "expected_accept": false
+    },
+    {
+      "id": "R05",
+      "raw": "{\"schema_version\":1,\"event_time_us\":1796774400000000,\"languages\":[\"ar\",\"en\"],\"source_mode\":\"manual\"}x",
+      "expected_accept": false
+    },
+    {
+      "id": "R06",
+      "raw": "{\"schema_version\":1,\"event_time_us\":1e6,\"languages\":[\"ar\",\"en\"],\"source_mode\":\"manual\"}",
+      "expected_accept": false
+    },
+    {
+      "id": "R07",
+      "raw": "{\"schema_version\":1,\"event_time_us\":NaN,\"languages\":[\"ar\",\"en\"],\"source_mode\":\"manual\"}",
+      "expected_accept": false
+    },
+    {
+      "id": "R08",
+      "raw": "{\"schema_version\":1,\"event_time_us\":01796774400000000,\"languages\":[\"ar\",\"en\"],\"source_mode\":\"manual\"}",
+      "expected_accept": false
+    }
+  ],
+  "clock_cases": {
+    "reference_us": 1796774400000000,
+    "cases": [
+      {
+        "time_us": 1796774460000000,
+        "expected": true
+      },
+      {
+        "time_us": 1796774460000001,
+        "expected": false
+      },
+      {
+        "time_us": 1796774399999999,
+        "expected": true
+      },
+      {
+        "time_us": 1704067200000000,
+        "expected": true
+      }
+    ]
+  },
+  "normalization_cases": [
+    {
+      "input": [
+        " EN ",
+        "ar",
+        "en_US",
+        "pt-BR"
+      ],
+      "expected": [
+        "en",
+        "ar",
+        "pt"
+      ]
+    },
+    {
+      "input": [
+        "und",
+        "zxx",
+        "xx-",
+        "en",
+        1
+      ],
+      "expected": [
+        "en"
+      ]
+    },
+    {
+      "input": [
+        "ar",
+        "en",
+        "fr",
+        "de"
+      ],
+      "expected": [
+        "ar",
+        "en",
+        "fr"
+      ]
+    },
+    {
+      "input": [
+        "pt-BR",
+        "pt"
+      ],
+      "expected": [
+        "pt"
+      ]
+    },
+    {
+      "input": [
+        "\u00e9\u00f1",
+        "e",
+        "engl"
+      ],
+      "expected": []
+    },
+    {
+      "input": [],
+      "expected": []
+    }
+  ]
+}

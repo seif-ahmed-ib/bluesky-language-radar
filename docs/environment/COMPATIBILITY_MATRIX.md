@@ -12,3 +12,5 @@
 | Connector | org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.1 | resolve and actual offline consume |
 
 Loopback ports proposed: Kafka 9092, controller 9093, NiFi HTTPS 8443, Spark UI 4040; outbound WSS 443. Verify paths per machine, checksums, actual Java per process, venv, Scala/Hadoop JARs and legacy before/after. Do not change Windows global environment or reuse unverified Winutils. No new runtime test performed.
+
+M02 adds verification of the bundled NiFi DetectDuplicate/cache services and possible bundled HMAC scripting path, actual service bind and safe key handling, and effective retry/idempotence behavior with both Kafka clients. Keep D02 open until the TA confirms the Java exception. Verify Spark Complete demo and separate Append test on the exact approved build. These are verification targets and introduce no version or dependency changes.

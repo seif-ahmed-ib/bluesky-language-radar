@@ -4,12 +4,12 @@ Owner: member 2, identity pending. Branch: `feat/nifi-flow`. Status: proposed wo
 
 ## Goal
 
-Build Mode A: genuine Bluesky Jetstream, manual input and genuine replay converge on equivalent filtering/normalization before Kafka. Deliver one UTF-8 JSON object per message, with approved C01 fields only, and readable classification/delivery evidence.
+Build Mode A: genuine Bluesky Jetstream, manual input and genuine replay converge on equivalent filtering, normalization and required private DetectDuplicate before Kafka. Deliver one UTF-8 JSON object per message, with approved C01 fields only, and readable classification/delivery evidence.
 
 ## Start before runtime approval
 
 1. Study FlowFiles, Controller Services, relationships, JSONPath, queues, provenance and backpressure. Draw process group and three ingress lanes, including explicit success, failure and unmatched routes. Document what each proposed processor does.
-2. Review C01/C03, D04/D05/D08 and the file interface with L/P. Plan shared synthetic vectors for missing/empty/invalid language arrays, valid multi-tags, non-post/non-create events and malformed data. These are test fixtures, not the real source.
+2. Review C01/C03, D04/D05/D08/D12 and the file interface with L/P. Plan shared synthetic vectors for missing/empty/invalid language arrays, valid multi-tags, non-post/non-create events and malformed data. These are test fixtures, not the real source.
 3. Prepare a flow documentation and export/privacy checklist; request broker/profile details from K. Do not install or connect until the relevant environment/source gates permit it.
 
 ## Implementation sequence
@@ -35,3 +35,5 @@ Participate in T01/T02/T03/T04/T05/T06/T07/T10/T11/T12/T15/T16/T17/T19/T21/T22/T
 Handoff: give P observed non-sensitive source shape and confirm file grammar; take K's bootstrap/topic and give S only approved normalized messages via Kafka; send L sanitized flow and tests. No raw archival, identifying logs, dual live publishing, or silent routing failures.
 
 Viva: FlowFile vs processor vs controller service; purpose of WebSocket, JSONPath, routing, normalization, Kafka publish, backpressure and fallback.
+
+For the selected M02 design, add the private cache gate after validation, prove synthetic HMAC/expiry/failure behavior and test publish retries after admission. Use the shared ready-file interface and gated genuine replay. See [C03 and C06](../../integration/C02_C06_CONTRACTS.md).

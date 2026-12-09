@@ -2,11 +2,18 @@
 University Project 2 — real-time language analytics on genuine Bluesky Jetstream post events.
 
 ## Start here
-Read [the four-member handbook v1.2](docs/team/Bluesky_Language_Radar_Team_Handbook_Compact_v1.2_4_Members.pdf), [team assignments](docs/team/TEAM_ASSIGNMENTS.md), [decisions](docs/decisions/DECISION_LOG.md), and [status](docs/progress/PROJECT_STATUS.md). The handbook is the working baseline, not a runtime certification. Current milestone: M01. Retrospective repository review completed. Foundation merged through PR #1. M00 source reconciliation and M00/M01 closure remain open.
+Start with the [M02 contract index](docs/integration/INTEGRATION_CONTRACT.md), [decision log](docs/decisions/DECISION_LOG.md), [team assignments](docs/team/TEAM_ASSIGNMENTS.md) and [project status](docs/progress/PROJECT_STATUS.md). M02 documentation is in review. The foundation was merged through PR #1, and M00 source reconciliation and M00/M01 closure remain open.
+
+## Document authority
+
+1. The official course requirements and confirmed TA clarifications govern academic acceptance. The [traceability matrix](docs/requirements/TRACEABILITY_MATRIX.md) distinguishes confirmed requirements from working interpretations.
+2. Seif's recorded approvals and approved contracts govern team decisions. Follow the decision log for status. M02 working selections guide review and reversible preparation while affected-owner review and Seif's approval remain pending.
+3. Use the linked C01–C06 details, schema and file interface for M02 technical review. The [four-member Handbook v1.2](docs/team/Bluesky_Language_Radar_Team_Handbook_Compact_v1.2_4_Members.pdf) continues to cover general roles and course context. Its older contract, dedup, manual-interface, Spark query and test guidance is superseded for M02 planning only. The PDF remains a historical snapshot of those sections.
+4. Work packages and demo notes summarize the contracts. Older proposals and private reviews provide background evidence.
 
 ## Architecture
-A: Jetstream / recorded / manual → NiFi → Kafka → Spark Structured Streaming → console.
-B: Jetstream / recorded / manual → Python → same Kafka/Spark → console. Only one live producer at a time. Real recorded data must be minimized and local; manual fixtures are explicitly labelled. Never publish identifiers or text.
+A: Jetstream / genuine recorded / manual → NiFi with private DetectDuplicate → Kafka → Spark → console.
+B: Jetstream / genuine recorded / manual → Python with equivalent private dedup → same Kafka/Spark → console. One live producer at a time. Kafka carries four-field v1 records without identity or post text. Manual submissions use the shared ready-file interface. Genuine capture and live identity processing require privacy clearance. Spark has one aggregation per running profile and no identity-based dedup.
 
 ## Working targets (not frozen)
 Ubuntu 24.04 WSL2; JDK 21 for Kafka/Spark; JDK 11 for NiFi pending TA exception; NiFi 1.28.1; Kafka 4.2.2 KRaft; Spark/PySpark 4.2.1, Scala 2.13; distro Python 3.12. See [compatibility](docs/environment/COMPATIBILITY_MATRIX.md). M03 must verify exact builds, dependencies and runtime. Keep existing Windows Java/Python/Spark unchanged. No new runtime install is certified by this repository.

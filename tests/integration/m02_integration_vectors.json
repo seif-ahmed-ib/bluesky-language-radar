@@ -1,0 +1,338 @@
+{
+  "status": "SYNTHETIC reference expectations only; not genuine replay, not executed in N/P/K/S",
+  "reference_clock_us": 1796775000000000,
+  "hmac": {
+    "test_only_key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "encoding": "uint32 big-endian byte length + UTF-8 bytes for each field",
+    "vectors": [
+      {
+        "id": "A",
+        "fields": [
+          "blr-event-id-v1",
+          "did:example:synthetic-a",
+          "app.bsky.feed.post",
+          "rkey-0001",
+          "create"
+        ],
+        "canonical_hex": "0000000f626c722d6576656e742d69642d7631000000176469643a6578616d706c653a73796e7468657469632d61000000126170702e62736b792e666565642e706f737400000009726b65792d3030303100000006637265617465",
+        "expected_hmac_sha256": "a9823184198eb99717b42e0741fd088676f7e9188fc569cd2660fb6fed04caa2"
+      },
+      {
+        "id": "A_repeat",
+        "fields": [
+          "blr-event-id-v1",
+          "did:example:synthetic-a",
+          "app.bsky.feed.post",
+          "rkey-0001",
+          "create"
+        ],
+        "canonical_hex": "0000000f626c722d6576656e742d69642d7631000000176469643a6578616d706c653a73796e7468657469632d61000000126170702e62736b792e666565642e706f737400000009726b65792d3030303100000006637265617465",
+        "expected_hmac_sha256": "a9823184198eb99717b42e0741fd088676f7e9188fc569cd2660fb6fed04caa2"
+      },
+      {
+        "id": "B",
+        "fields": [
+          "blr-event-id-v1",
+          "did:example:synthetic-a",
+          "app.bsky.feed.post",
+          "rkey-0002",
+          "create"
+        ],
+        "canonical_hex": "0000000f626c722d6576656e742d69642d7631000000176469643a6578616d706c653a73796e7468657469632d61000000126170702e62736b792e666565642e706f737400000009726b65792d3030303200000006637265617465",
+        "expected_hmac_sha256": "054c66124751df4672176398fc88e43bd3077cbec783838521e72c149b9eb585"
+      },
+      {
+        "id": "C",
+        "fields": [
+          "blr-event-id-v1",
+          "did:example:synthetic-b",
+          "app.bsky.feed.post",
+          "rkey-0001",
+          "create"
+        ],
+        "canonical_hex": "0000000f626c722d6576656e742d69642d7631000000176469643a6578616d706c653a73796e7468657469632d62000000126170702e62736b792e666565642e706f737400000009726b65792d3030303100000006637265617465",
+        "expected_hmac_sha256": "1948c941a7a7b21e075ae93c9f9b32de437152972fecc1e13c45ccbbec83eeb2"
+      }
+    ]
+  },
+  "clean_ingress": {
+    "window_start_us": 1796774400000000,
+    "window_end_us": 1796774460000000,
+    "attempts": [
+      {
+        "identity": "A",
+        "langs": [
+          "ar",
+          "en"
+        ],
+        "operation": "create",
+        "expected": "ADMITTED"
+      },
+      {
+        "identity": "A",
+        "langs": [
+          "ar",
+          "en"
+        ],
+        "operation": "create",
+        "expected": "DUPLICATE"
+      },
+      {
+        "identity": "B",
+        "langs": [
+          "en"
+        ],
+        "operation": "create",
+        "expected": "ADMITTED"
+      },
+      {
+        "identity": "C",
+        "langs": [],
+        "operation": "create",
+        "expected": "FILTERED"
+      },
+      {
+        "identity": "D",
+        "langs": [
+          "fr"
+        ],
+        "operation": "update",
+        "expected": "FILTERED"
+      },
+      {
+        "identity": "E",
+        "langs": [
+          "ar"
+        ],
+        "operation": "create",
+        "expected": "ADMITTED"
+      }
+    ],
+    "expected_classification": {
+      "ADMITTED": 3,
+      "DUPLICATE": 1,
+      "FILTERED": 2
+    },
+    "expected_ack_if_drained_clean": 3,
+    "expected_wire_values": [
+      {
+        "schema_version": 1,
+        "event_time_us": 1796774401000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "live"
+      },
+      {
+        "schema_version": 1,
+        "event_time_us": 1796774401000000,
+        "languages": [
+          "en"
+        ],
+        "source_mode": "live"
+      },
+      {
+        "schema_version": 1,
+        "event_time_us": 1796774401000000,
+        "languages": [
+          "ar"
+        ],
+        "source_mode": "live"
+      }
+    ],
+    "expected_rows": [
+      {
+        "language": "ar",
+        "count": 2,
+        "posts": 3,
+        "share_percent": 66.67
+      },
+      {
+        "language": "en",
+        "count": 2,
+        "posts": 3,
+        "share_percent": 66.67
+      }
+    ],
+    "expected_tag_contributions": 4
+  },
+  "manual_cases": [
+    {
+      "input": "EN, ar, en-US",
+      "expected_languages": [
+        "en",
+        "ar"
+      ]
+    },
+    {
+      "input": "ja fr sw de",
+      "expected_languages": [
+        "ja",
+        "fr",
+        "sw"
+      ],
+      "diagnostic": "cap"
+    },
+    {
+      "input": "123 en ???",
+      "expected_languages": [
+        "en"
+      ],
+      "diagnostic": "invalid_members"
+    },
+    {
+      "input": "123 ???",
+      "expected": "REJECT_CLI_NO_USABLE_TAGS"
+    },
+    {
+      "input": "",
+      "expected": "REJECT_EMPTY_CLI"
+    },
+    {
+      "submission": "same UUID/time retry",
+      "expected": "one admission while cache retained"
+    },
+    {
+      "submission": "distinct UUIDs, equal time/tags",
+      "expected": "two admissions"
+    }
+  ],
+  "append_watermark": {
+    "batches": [
+      {
+        "batch": 1,
+        "records": [
+          {
+            "schema_version": 1,
+            "event_time_us": 1796774401000000,
+            "languages": [
+              "ar",
+              "en"
+            ],
+            "source_mode": "live"
+          },
+          {
+            "schema_version": 1,
+            "event_time_us": 1796774401000000,
+            "languages": [
+              "en"
+            ],
+            "source_mode": "live"
+          },
+          {
+            "schema_version": 1,
+            "event_time_us": 1796774401000000,
+            "languages": [
+              "ar"
+            ],
+            "source_mode": "live"
+          }
+        ]
+      },
+      {
+        "batch": 2,
+        "records": [
+          {
+            "schema_version": 1,
+            "event_time_us": 1796774641000000,
+            "languages": [
+              "fr"
+            ],
+            "source_mode": "live"
+          }
+        ]
+      },
+      {
+        "batch": 3,
+        "records": [
+          {
+            "schema_version": 1,
+            "event_time_us": 1796774642000000,
+            "languages": [
+              "de"
+            ],
+            "source_mode": "live"
+          }
+        ]
+      },
+      {
+        "batch": 4,
+        "records": [
+          {
+            "schema_version": 1,
+            "event_time_us": 1796774402000000,
+            "languages": [
+              "it"
+            ],
+            "source_mode": "live"
+          }
+        ]
+      }
+    ],
+    "expected_target_window": [
+      {
+        "language": "ar",
+        "count": 2,
+        "posts": 3,
+        "share_percent": 66.67
+      },
+      {
+        "language": "en",
+        "count": 2,
+        "posts": 3,
+        "share_percent": 66.67
+      }
+    ],
+    "expected_late_it": "not added to already finalized target window; verify actual engine metrics",
+    "notes": "Send batches separately, wait for actual progress between them; later events advance event time past window end plus delay; allow no-data batch or another later marker if needed; other windows may remain open. Use isolated Append query/checkpoint."
+  },
+  "residual_duplicate_limit": {
+    "wire_values": [
+      {
+        "schema_version": 1,
+        "event_time_us": 1796774401000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "live"
+      },
+      {
+        "schema_version": 1,
+        "event_time_us": 1796774401000000,
+        "languages": [
+          "en"
+        ],
+        "source_mode": "live"
+      },
+      {
+        "schema_version": 1,
+        "event_time_us": 1796774401000000,
+        "languages": [
+          "ar"
+        ],
+        "source_mode": "live"
+      },
+      {
+        "schema_version": 1,
+        "event_time_us": 1796774401000000,
+        "languages": [
+          "ar",
+          "en"
+        ],
+        "source_mode": "live"
+      }
+    ],
+    "expected_posts": 4,
+    "expected_tag_counts": {
+      "ar": 3,
+      "en": 3
+    },
+    "expected_shares_percent": {
+      "ar": 75,
+      "en": 75
+    },
+    "note": "No Spark ID; repeat counts as delivered record."
+  }
+}

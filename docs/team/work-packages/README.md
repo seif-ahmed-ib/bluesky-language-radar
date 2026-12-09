@@ -69,3 +69,5 @@ Limitations / follow-up / retest SHA:
 ```
 
 For kickoff, each role acknowledges its scope, dependencies and DoD. Actual usernames and accepted access are recorded only after the leader sends the assignments. Final submission packaging, checkpoint contents, exact versions, output semantics and the historical 42+8 test target remain open until their stated decisions are accepted.
+
+Use the [M02 contract index](../../integration/INTEGRATION_CONTRACT.md) for current working semantics, including ingress dedup and shared manual input. Handbook technical sections are retained for historical reference. All M02 decisions and runtime results follow their recorded gates.

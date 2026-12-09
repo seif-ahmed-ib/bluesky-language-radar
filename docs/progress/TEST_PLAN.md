@@ -1,4 +1,4 @@
-# Test plan — Handbook v1.2 p.18
+# Test plan — preserved IDs with M02 acceptance extensions
 All project tests NOT RUN. The three historical legacy smoke results are not new project test passes. T01–T06 are official checklist mapping. Historical master count 42 core/support + 8 optional remains to reconcile; do not invent IDs.
 
 | ID | Owner | Action / evidence | Status |
@@ -35,7 +35,7 @@ All project tests NOT RUN. The three historical legacy smoke results are not new
 | S05 | K | WSL storage persistence | NOT RUN |
 | S06 | K/L | Before/after legacy regression | NOT RUN |
 
-Each run: UTC, owner, tested SHA, versions, profile/topic, fixture/provenance, steps, expected, actual, status, sanitized evidence, retest. O01 Broadcast/O02 dedup deferred. L owns plan and evidence acceptance.
+Each run: UTC, owner, tested SHA, versions, profile/topic, fixture/provenance, steps, expected, actual, status, sanitized evidence, retest. O01 Broadcast remains deferred. O02 is a historical optional-dedup entry, superseded for planning by required ingress dedup under T02/T10/T22/T23. No downstream Spark dedup in the MVP and no double-counting O02. L owns plan and evidence acceptance.
 
 ## Additional acceptance criteria
 
@@ -44,3 +44,22 @@ Each run: UTC, owner, tested SHA, versions, profile/topic, fixture/provenance, s
 - S04: Proposed 60-minute continuous run. Monitor memory, CPU, Kafka lag, NiFi queues and disk usage. Acceptance thresholds remain pending D09 approval.
 
 All runtime tests remain NOT RUN until actual execution and evidence collection.
+
+## M02 working acceptance extensions
+
+The six official actions above remain in force. These additional cases use the same IDs. The [C01 vectors](../../tests/integration/c01_vectors.json) and [integration vectors](../../tests/integration/m02_integration_vectors.json) are synthetic oracles. Structural and reference checks cannot satisfy runtime evidence.
+
+| Existing ID | Additional evidence to collect |
+|---|---|
+| T01, T02 | Ten-minute genuine source smoke after privacy/source gates. Separately, feed controlled matches/nonmatches, then eligible repeated identities. Show validation precedes cache insertion and record disjoint disposition and diagnostic counts. |
+| T03, T10 | Separate A/B parity topics. Compare four-field records and exact acknowledgements after drain, Kafka records within each partition's [start,end) offset interval and independent Spark window counts. Record pending/failure/uncertain outcomes separately. |
+| T04, T19 | Approved minimized genuine replay with preserved time, known counts, isolated profile and explicit replay dedup limits. Synthetic files cannot replace genuine fallback evidence. |
+| T05, T20 | Resume compatible checkpoint with an additional event. As separate cases, show graceful last-record accounting, abrupt stop around admission/acknowledgement and a fresh disposable reset with new topic, cache and paths. Preserve live state. |
+| T07–T09, T21 | Both live paths, no overlapping producer or inbox reader, A stop/drain, B launch, same live Kafka/Spark state. Report observed gaps and duplicates. Outage interval is chosen and recorded per exercise. |
+| T11, T17 | Independent raw lexical, duplicate-key, invalid UTF-8 and clock cases. Verify source drift and invalid input fail before cache insertion/watermark, and accepted C01 records remain strict. |
+| T12, T13 | Shared manual inbox during concurrent live ingestion. Exercise regional/mixed-case/many tags, partial acceptance, blank/all-invalid input, malformed ready files, same-UUID retry and distinct identical submissions. Verify live continues, mixed output is labelled and record submission-to-observation latency. |
+| T14, T15, T18 | Check per-post denominator with multilingual fixture. Bounded Complete preliminary output, with separate Append profile/checkpoint for event-time advancement, closed-window denominator and late-record evidence. Explain open replay tail. |
+| T22, T23 | Independent HMAC parity, private lane namespaces, cache hits/expiry/capacity/error, process restart limits, pre-publish crash and admitted retry bypass. Verify no private IDs/secret in Kafka keys, headers, values, logs or evidence. Show residual repeats still count downstream. |
+| T25, S02, S04 | Validate local output/state paths and sanitized evidence (including proposed backup video as approved), separate broker outage, bounded pending and measured cache/queue/memory/lag. |
+
+Record exact steps and installed versions per run. Runtime status for all cases above is NOT RUN.

@@ -1,6 +1,27 @@
-# I02/I03 — DRAFT (P editor, N/L review)
-Proposed manual A: runtime/inbox/tmp/ → same-filesystem atomic rename to runtime/inbox/ready/, one UTF-8 JSON object per unique .json file. Human tags and UTC typing timestamp, e.g. {"time_us":1796374800123456,"langs":["ar","en"]}. NiFi reads only ready files; consumption/quarantine policy and rejection handling to be approved. B submits the same semantics directly.
+# I02/I03 — local ingress interfaces (working draft)
 
-Proposed genuine replay: data/fallback/session.jsonl (ignored, local); one minimized source event per line, original time_us preserved before C01 transform. Keep only kind, time_us, commit.collection, commit.operation, commit.record.langs; no IDs/text. Capture metadata (UTC session, endpoint, count, rate), retention/access/cleanup and TA acceptance required. NiFi GetFile + controlled rate, Python line reader; isolated replay profile. Do not present synthetic examples as real capture.
+P edits with N/L review. D08, D12 and D13 are pending. See [C01](C01_DATA_CONTRACT.md) and [C03–C06](C02_C06_CONTRACTS.md) for validation, cache and evidence semantics.
 
-Candidate live endpoint (verify M04): wss://jetstream2.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post. Verify v1 envelope and rejected non-commit shape; v2 differs. D04/D08 open; file grammar and path not frozen.
+## I02 Manual ready file
+
+One shared CLI accepts whitespace/comma-separated tags in both modes. It supports regional and mixed-case tags, repeats and mixed valid/invalid input. Show a sanitized reason when no tag survives, and show a diagnostic for partial acceptance or truncation. Blank or wholly unusable CLI input does not create a file or interrupt live ingestion. Apply the same eligibility rules when consuming a ready file; invalid JSON or fields are INVALID, and an empty or wholly unusable tag array is FILTERED.
+
+For each submission, mint one canonical lowercase UUIDv4 and stamp UTC microseconds once. Retries of that submission use the same ID and time. Example local envelope:
+
+```json
+{"submission_id":"00000000-0000-4000-8000-000000000001","time_us":1796774400000000,"langs":["ar","en"]}
+```
+
+Use exactly these keys. Write one UTF-8 object to a temp file under `runtime/inbox/tmp/`, close the file, then atomically publish it as `runtime/inbox/ready/<submission_id>.json` on the same filesystem without silently overwriting an existing submission. Use one active reader per inbox. NiFi reads in A and Python reads in B, both while live ingestion continues. Only ready files are visible to the reader. Check the filename against the envelope and separate live from disposable inboxes. A controlled handover stops the old reader before the replacement starts.
+
+Taking ownership of a file and acknowledging a Kafka publish are separate. The adapter must either retain the source file until a recoverable handoff or use a recoverable intake queue. Test the exact GetFile consumption point and crash behavior. Consume terminal rejects with sanitized evidence and retain no raw quarantine. Retry admitted normalized records downstream of dedup, with pending or uncertain outcomes visible. The local UUID is private, and repeated UUIDs are suppressed only while the applicable cache entry is retained. Distinct UUIDs remain distinct even with identical tags/time.
+
+## I03 Genuine replay
+
+Use an approved, ignored, local minimized UTF-8 JSONL capture, e.g. `data/fallback/session.jsonl`. One provider record per physical line, retaining only `kind`, `time_us`, `commit.collection`, `commit.operation` and `commit.record.langs` as applicable. Preserve original microseconds. For the candidate replay policy, use the documented capture-end UTC time as a fixed validation reference at both ingress and Spark. Record the same reference for the full replay profile. Keep a private manifest recording session, endpoint, UTC range, count, rate, minimization, digest and retention. No raw identity, text, handles or cursor.
+
+A uses controlled file replay in NiFi and B uses a paced Python reader. Both use the isolated replay topic/profile. The ID-free candidate keys replay dedup by digest of the immutable capture bytes plus its 1-based physical line number, attached before filtering or reordering. This detects the same file record on retry. Original repeated posts on separate lines cannot be recognized by that key. A precomputed private token would require explicit TA/Seif approval and a revised grammar. Defer genuine capture or replay under this policy until privacy and capture handling are approved. Synthetic cases only validate engineering behavior and cannot fulfill T04.
+
+## I01 source adapter cross-reference
+
+The candidate Jetstream endpoint, TLS/envelope check and recovery limits are in C03/C04. M04 verifies source details and preserves the ten-minute genuine source smoke test.
