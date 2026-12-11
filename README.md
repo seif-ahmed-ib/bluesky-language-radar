@@ -1,39 +1,20 @@
+<p align="center">
+  <sub>BIG DATA &nbsp;·&nbsp; PROJECT 02 &nbsp;·&nbsp; IN DEVELOPMENT</sub>
+</p>
+
 <h1 align="center">Bluesky Language Radar</h1>
 
 <p align="center">
-  <strong>Real-time language analytics from Bluesky Jetstream</strong>
-</p>
-<p align="center">
-  Two ingestion modes · One shared streaming pipeline · Event-time language statistics
-</p>
-<p align="center">
-  <sub>ACADEMIC BIG DATA &nbsp; / &nbsp; PROJECT 2 &nbsp; / &nbsp; IN DEVELOPMENT</sub>
+  <strong>Real-time language analytics from Bluesky Jetstream</strong><br />
+  Two ingestion modes. One shared streaming pipeline.
 </p>
 
-<table align="center">
-  <thead>
-    <tr>
-      <th align="center">Apache NiFi</th>
-      <th align="center">Apache Kafka</th>
-      <th align="center">Apache Spark</th>
-      <th align="center">Python</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center"><code>1.28.1</code></td>
-      <td align="center"><code>4.2.2</code></td>
-      <td align="center"><code>4.2.1</code></td>
-      <td align="center"><code>3.12.3</code></td>
-    </tr>
-    <tr>
-      <td align="center">Ingestion A</td>
-      <td align="center">Message bus</td>
-      <td align="center">Stream processing</td>
-      <td align="center">Ingestion B</td>
-    </tr>
-  </tbody>
-</table>
+<p align="center">
+  <img alt="Apache NiFi 1.28.1" src="https://img.shields.io/badge/NiFi-1.28.1-287F92?style=for-the-badge&amp;logo=apachenifi&amp;logoColor=white" />
+  <img alt="Python 3.12.3" src="https://img.shields.io/badge/Python-3.12.3-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" />
+  <img alt="Apache Kafka 4.2.2" src="https://img.shields.io/badge/Kafka-4.2.2-414A59?style=for-the-badge&amp;logo=apachekafka&amp;logoColor=white" />
+  <img alt="Apache Spark 4.2.1" src="https://img.shields.io/badge/Spark-4.2.1-B94A16?style=for-the-badge&amp;logo=apachespark&amp;logoColor=white" />
+</p>
 
 <p align="center">
   <a href="#overview">Overview</a> &nbsp;·&nbsp;
