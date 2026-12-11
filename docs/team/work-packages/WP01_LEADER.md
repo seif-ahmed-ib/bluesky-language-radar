@@ -8,17 +8,17 @@ Coordinate the four-person team, approve shared contracts, verify academic compl
 
 ## Start now
 
-1. Confirm the merged base and update the integration branch from it with fast-forward only. Record the scaffold approval and distinguish it from M00/M01 closure. Correct stale README/status on a subsequent documentation PR.
-2. Reconcile the official project announcement and Week 11 instructions with the requirements matrix. Identify missing source evidence, unclear TA instructions and exact test inventory disposition; do not invent the 11 core/support or six optional historical entries. Obtain acceptance before retiring an old count.
+1. Confirm the accepted base and review the current planning delta without discarding existing commits. Keep scaffold approval and M00/M01 closure separate.
+2. Use the reconciled [requirements matrix](../../requirements/TRACEABILITY_MATRIX.md) and follow up its open written and oral evidence. Identify missing source evidence, unclear TA instructions and exact test inventory disposition; do not invent the 11 core/support or six optional historical entries. Obtain acceptance before retiring an old count.
 3. Distribute the role packages privately for acknowledgement before invitations. Keep K/P as one member; prioritize K tasks, assist K with environment execution and test coordination, and confirm each owner accepts scope. Establish assigned branches from the accepted base, then invite only the three approved identities at the end of onboarding. Check actual accepted permissions. No claim of enforced branch protection.
-4. Prepare an M02 decision agenda covering D01–D11. Draft shared positive/negative JSON vectors, known manual/replay inputs and independent expected aggregation cases. Do not finalize semantics without N/P/S/K review. Use the corrected versioned schema instead of the older handbook regex; record static case inputs, outcomes and validator version for reproducibility.
+4. Review current D01–D14 and the existing shared synthetic vectors and independent expected cases. Do not finalize semantics without N/P/S/K review. Use the corrected versioned schema instead of the older handbook regex; record static case inputs, outcomes and validator version for reproducibility.
 
 ## Execute after gates
 
 - M02: approve C01–C06, file grammar, trusted source mode, tag/timestamp rules, denominator, output/profile design and acceptance vectors; explicitly retain unresolved source/runtime proofs for M03–M05. Confirm applicable TA requirements, including the JDK exception and submission details.
 - M03–M05: assist K on the integration machine; preserve legacy baseline; verify actual runtime and capture/privacy constraints, check broker and connector evidence. Do not install or freeze versions without approval.
-- M06–M09: review owner PRs and component results against shared contracts; schedule N/P/S handoffs and help K/P with workload. No direct writes to another owner's files without agreement.
-- M10–M12: integrate A then B, run human manual input alongside live, verify parity with isolated fixtures, genuine replay and NiFi handover with one live producer. Test broker outage separately and restart Spark with the same compatible checkpoint.
+- M06–M09: coordinate the minimum integrated A/B paths first, then add processing/manual features and rerun affected E2E. Review adjacent handoffs and help K/P with workload. No direct writes to another owner's files without agreement.
+- M10–M12: complete full A/B acceptance (the first proof is earlier), verify attributable manual results from M09, parity, genuine replay and NiFi handover with one live producer. Test broker outage separately and restart Spark with the same compatible checkpoint.
 - M13–M14: coordinate all six official tests, sanitize evidence, prepare architecture/results/problems slides, five-CMD runbook, cover sheet and agreed checkpoint packaging. Rehearse each member on the full pipeline.
 
 ## Evidence and acceptance
@@ -34,3 +34,5 @@ L coordinates T01–T25 and S01–S06; particularly T04, T06, T09, T10, T14, T21
 Handoff: N/P get agreed normalization and input vectors; K gets approved environment/topic/profile constraints; S gets agreed schema, denominator and independent expected windows; all send L sanitized PR and test evidence.
 
 Viva: explain why two modes exist, Kafka's decoupling, contract ownership, offsets/checkpoints, loss/duplicate limits, official grading and the actual demonstrated results.
+
+Follow the [execution overlay](../../progress/PROJECT_STATUS.md#execution-overlay-m00m14) and [shared DoD](README.md#shared-definition-of-done). L coordinates the genuine Live Pilot, quality-gate evidence and focused delta review without replacing the full milestone audit.

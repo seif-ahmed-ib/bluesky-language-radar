@@ -19,7 +19,7 @@ Provide a reproducible, persistent, single local Kafka KRaft broker and verified
 | M03 approval | Verify WSL2/Ubuntu and approved exact versions; use per-session JAVA_HOME and venv. Download official artifacts, verify checksums/signatures as available, record actual versions, JARs and effective paths. Keep legacy Windows setup unchanged. | Reproducible setup recipe and evidence; second-machine verification with L |
 | M05 | Configure approved single-node KRaft listeners/controller, loopback networking and persistent log.dirs. Initialize only confirmed new empty storage once; keep cluster identity locally. Provide start/stop/status launchers; never reformat ordinary restarts. | Sanitized config example, runtime recipe, observed startup/status |
 | M05 | Create and describe approved live/replay/test/parity topics; confirm partitions/replication. Use console producer/consumer on isolated fixtures; reconcile exact messages and offsets. | Actual topic commands and evidence for T03; share bootstrap/topic mapping with N/P/S |
-| M05 | Verify actual NiFi/Python publish and Spark Kafka read with S. Resolve and cache exact compatible connector, test actual offline read with K/S; package resolution alone is not enough. | Actual interoperability, cached offline consume evidence |
+| M05 | Verify the minimum Kafka→shared Spark→visible output slice with S. Resolve/cache the exact compatible connector and verify actual offline read. Verify actual NiFi and Python publish as the minimum A/B paths land at M06/M07. | Actual interoperability, cached offline consume evidence |
 | M12/M13 | Restart broker/WSL preserving storage; simulate broker outage independently of source/NiFi; verify bounded producer recovery. Monitor resource usage/lag/queues/disk and legacy regression. | Recovery results, proposed 60-minute soak measured against approved D09 thresholds |
 
 ## Tests and acceptance
@@ -35,3 +35,5 @@ K participates in T03/T05/T07/T08/T20/T23/T24/T25 and S02/S03/S04/S05/S06. Use t
 Handoff: provide exact bootstrap/topic/profile mapping to N/P/S; connector and launch prerequisites to S; verified environment and resource evidence to L. L assists environment tests while K keeps configuration ownership. Do not run two live producers during demonstrations.
 
 Viva: KRaft, broker/listeners, topics/partitions/offsets, persistence, matching connector, separation of local runtime from Git and why restarting must not format storage.
+
+Use the [shared DoD](README.md#shared-definition-of-done). Verify the upstream publisher and downstream Spark cuts, compare effective native configuration and assist S with output-path preflight.

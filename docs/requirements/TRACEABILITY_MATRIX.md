@@ -1,6 +1,6 @@
-# Requirements traceability — M00 source reconciliation / M01 scaffold
+# Requirements traceability — M00–M02 working baseline
 
-Date: 2026-12-06. Status: reviewed source baseline, pending leader acceptance. No project runtime tests have been run. This is a shared engineering requirements document, not a private AI review report. The full academic source files and AI review reports remain outside Git.
+Baseline: 2026-12-06. M02 reconciliation: 2026-12-09. Status: working scope pending leader acceptance. No project runtime tests have been run. This is a shared engineering requirements document, not a private AI review report. The full academic source files and AI review reports remain outside Git.
 
 ## Source keys and scope
 
@@ -66,7 +66,7 @@ All six are mandatory. Supporting acceptance details are engineering proposals w
 | W09 | W lines 677–687 | TA demonstrates alternative routing, Funnel and ReplaceText in example flow. Required recovery outcome is tracked; exact processor use for Project 2 is not presumed. | N/L | T06/T19/T21; clarify if specific processors are mandated |
 | W10 | W lines 730–751 | Checkpoint folder in submitted project; demonstrate recovery and output screenshots. Transcript's conceptual description is not a formal definition of Spark checkpoint contents. | S/L | T05/T20; checkpoint evidence, D11 packaging confirmation |
 | W11 | W lines 751, 795–819 | Show fallback and provenance evidence; watermark discussed. Broadcast join is described as possible, not a mandatory Project 2 feature. | N/P/S/L | T04/T18/T19; sanitized provenance; O01 deferred |
-| W12 | W lines 539–555, 757–793 | Fulfill the assigned project's scenario; DetectDuplicate and earthquake examples concern other projects, not mandatory for Project 2. | L/all | R02/R12; scope review; O02 deferred |
+| W12 | W lines 539–555, 757–793 | Fulfill the assigned scenario. The original Week 11 mapping treated the examples as outside assigned scope. The later Week 12 working interpretation adds ingress DetectDuplicate, pending academic reconciliation and D10 approval. | L/all | R02/R12; T02/T22/T23; see Week 12 map below |
 
 ## D. Submission and marks
 
@@ -92,18 +92,43 @@ All six are mandatory. Supporting acceptance details are engineering proposals w
 
 ## E. Test inventory reconciliation (not an invented test list)
 
-- Current `docs/progress/TEST_PLAN.md` contains T01–T25 (25 tests, including the six official tests), S01–S06 (6 supporting tests), and O01/O02 (2 deferred optional items). Total explicitly named: 31 core/support and 2 optional.
-- Historical planning target: 42 core/support + 8 optional (H p.18; full v1.0 p.32 explicitly says its list is partial). Difference: 11 core/support and 6 optional entries lack an item-level mapping in the reviewed baseline. The historical count is not an academic requirement. No missing IDs or passes are invented.
+- Current `docs/progress/TEST_PLAN.md` contains T01–T25 (25 tests, including the six official tests), S01–S06 (6 supporting tests), and O01/O02 (O01 deferred; O02 historical). Total active named tests: 31 core/support, with O01 still optional and O02 retained as a historical ID.
+- Historical planning target: 42 core/support + 8 optional (H p.18; full v1.0 p.32 explicitly says its list is partial). In the historical baseline, 11 core/support and 6 optional entries lacked an item-level mapping. The historical count is not an academic requirement. No missing IDs or passes are invented.
 - L must reconcile an original itemized master list if available, or formally supersede the historical target with an evidence-driven plan after affected-owner review. Current mandatory T01–T06 remain unchanged. Expand supporting coverage only where justified by the contracts and recovery gates.
 - Additional engineering test links: T07/T08 (A/B live); T09/T21 (NiFi failure handover); T10 (parity); T11/T17 (schema/raw negatives); T12/T13 (manual); T14/T15 (counts and multi-tags); T16 (language filter); T18 (watermark); T19 (offline replay); T20/T22 (resume and duplicates); T23 (privacy); T24/T25/S06 (setup and legacy); S01/S02 (source/broker outage); S03 (offline connector); S04 (soak); S05 (persistent storage).
 
 ## F. Open decisions, authority and limitations
 
-- D01–D11 in `docs/decisions/DECISION_LOG.md` remain open where evidence or approval is missing. The source documents govern academic requirements; draft engineering choices are not TA requirements.
+- D01–D14 in `docs/decisions/DECISION_LOG.md` remain open where evidence or approval is missing. The source documents govern academic requirements; draft engineering choices are not TA requirements.
 - D02/D03: TA JDK 21 baseline versus candidate NiFi Java 11 exception; exact Spark/Kafka versions and artifacts, supported runtime, connector, second-machine reproduction. The PDF's Spark 3.5.1 example is not a required version.
 - D04/D05: real Jetstream endpoint/envelope; exact normalization, create-only rule, allowed timestamps and language caps, raw lexical integer/duplicate-key validation. The draft JSON Schema alone is insufficient.
 - D06/D07: multi-language denominator, window duration, watermark and output stages, mixed manual attribution, console sink interpretation and latency start/end. One-minute window is proposed, not inherited automatically from Project 1.
 - D08: safe genuine fallback capture, manual/replay file grammar, retention and privacy; resolve TA acceptance of minimized capture without identifiers before recording or submission. Do not store raw identifying payloads to satisfy the fallback instruction.
 - D09/D11: actual storage paths, resource thresholds, five-window command allocation, credential demonstration, required checkpoint files, delivery channel/deadline and cover-sheet details. Confirm any newer TA handout/commands; sample Funnel/ReplaceText usage if needed.
-- D10: four members confirmed; names, accepted permissions and assignments intentionally pending until leader onboarding. O01 broadcast join and O02 event dedup remain deferred.
+- D10: four members confirmed; names, accepted permissions and assignments pending. O01 broadcast join is deferred. O02 is historical; ingress dedup is required in the working scope and covered by existing tests. Downstream dedup is outside the MVP.
+- D12–D14: bounded ingress cache and recovery/reset, sanitized evidence and paths, and minimum infrastructure are proposals pending Seif/owner review and the specified academic/runtime gates.
 - A source mapping is not source connectivity evidence, runtime compatibility proof, contract freeze, or milestone closure. Leader acceptance and remaining evidence gates still apply.
+
+## G. Week 12 working-scope map
+
+W12-xx labels reference the Week 12 change register summarized in the [M02 acceptance draft](../decisions/M02_DECISIONS_AND_ACCEPTANCE_DRAFT.md). They are separate from the existing W01–W12 requirements. The transcript is provisional evidence. No new official grades or tests are implied. See the [test plan](../progress/TEST_PLAN.md) for acceptance actions.
+
+| Week 12 references | Working scope / pending interpretation | Existing evidence |
+|---|---|---|
+| W12-01/02/21 | Required NiFi DetectDuplicate and equivalent bounded Python handling with private identity after extraction and eligibility. Confirm private processing, transient NiFi state and optional persistence with TA. | T02, T10, T22, T23; D08/D10/D12 |
+| W12-03/04/20 | Sanitized provenance, disjoint stage counts and broker offset cuts; disclose uncertainty. | T01, T03, T10, T23; D13 |
+| W12-05/15/17 | Shared manual ready-file input during live, visible local output and checkpoints; path preflight and exact output artifact pending. | T12, T13, T20, T25; D07/D08/D13 |
+| W12-06/07/08/09 | Demonstrate same-checkpoint restart, isolated fresh reset, last-record outcome and bounded NiFi-to-Python handover. No fixed NiFi outage. | T05, T09, T20, T21, S02; D12 |
+| W12-10/11/12 | Controlled backpressure; measure lag by bounded offsets and Spark progress; one partition and null key working choice. | T03, T06, S04; D09/D13 |
+| W12-13/14 | Strict JSON and source drift checks, separate Append test with event-time advancement and late record. | T11, T17, T18; D05/D07 |
+| W12-16/18 | Approved genuine fallback, both live modes and equivalent processing. Preserve T04 genuine Part A end-to-end demonstration. | T04, T07–T10, T19; D08 |
+| W12-19/22 | Five CMD, sanitized screenshots and proposed backup video. Confirm submission artifacts and command mapping. | T07, T08, T12, T13, T25; D11/D13 |
+
+The official T01 ten-minute source test remains distinct from controlled interruption scenarios.
+
+### Reproducible source anchors and evidence classes
+
+- **Written requirement:** announcement v4, physical pp. 1–4 (local copy name can vary). P. 1 permits recording or screenshots. P. 3 defines the six official tests and ten-minute genuine source check. P. 4 identifies Project 2 and its fallback. The approved delivery format remains a D11/D13 question.
+- **Week 11 transcript evidence:** manual/live and output are supported by physical lines 429–477 and GetFile by 509–531 in the 827-line Week 11 copy. The five-CMD mapping comes from 303–329. Use the spoken context, with TA clarification for ambiguity.
+- **Week 12 provisional transcript evidence:** use segment IDs in the local `Week_12_Raw_Transcript.txt` copy rather than conflating physical line numbers, cleaned-text line numbers and segment IDs. S0062–S0074 supports post-extraction duplicate detection by identity. S0247–S0258 is an interruption/last-record example, not a fixed outage duration. S0775–S0784 covers reconciliation/provenance and S0785–S0794 covers rerun/checkpoint and backup-media discussion. S0826–S0839 motivates schema-drift handling, with no requirement to copy example ID types. S0900–S0912 discusses output location handling. S0932–S0946 and S0951–S0963 support visible folders and manual input/output, with flexible input reinforced at S0970–S0974.
+- **Engineering acceptance:** the bounded Kafka/Spark manual oracle, exact drift/path test outcomes, safe reset, private identity and profile controls are team design/verification choices. The remaining grouped Week 12 entries are a working interpretation unless confirmed by the written baseline or TA; L reconciles unavailable audio/slides and source details at applicable gates. Keep original sources and private reviews outside Git. No transcript segment establishes a passing runtime result. The historical 42+8 count remains unresolved.
