@@ -55,3 +55,8 @@ Before a change adds material complexity, answer eight questions:
 8. Is its benefit worth the added complexity?
 
 Defer or reject unjustified work. Record material decisions here. Use the [execution overlay](../progress/PROJECT_STATUS.md#execution-overlay-m00m14), [test gates](../progress/TEST_PLAN.md#quality-gates-af) and [review policy](../../CONTRIBUTING.md).
+
+## Leader execution approval - 2026-12-11
+- Seif authorizes merging PR 4 as the working planning baseline before member sign-off. Affected-owner review continues during implementation.
+- D02: Java 11 for NiFi and Java 21 for Kafka and Spark are leader-approved for technical execution. Academic acceptance remains open.
+- Synthetic implementation may proceed. Formal M02 closure, academic approvals and genuine-data clearance remain pending.
