@@ -1,13 +1,50 @@
 <h1 align="center">Bluesky Language Radar</h1>
-<p align="center"><strong>Real-time language-tag analytics with Apache NiFi, Kafka, and Spark Structured Streaming</strong></p>
-<p align="center">Academic Big Data · Project 2 · In Development</p>
 
 <p align="center">
-  <img alt="Apache NiFi 1.28.1" src="https://img.shields.io/badge/NiFi-1.28.1-427699">
-  <img alt="Apache Kafka 4.2.2" src="https://img.shields.io/badge/Kafka-4.2.2-231F20">
-  <img alt="Apache Spark 4.2.1" src="https://img.shields.io/badge/Spark-4.2.1-E25A1C">
-  <img alt="Python 3.12.3" src="https://img.shields.io/badge/Python-3.12.3-3776AB">
+  <strong>Real-time language analytics from Bluesky Jetstream</strong>
 </p>
+<p align="center">
+  Two ingestion modes · One shared streaming pipeline · Event-time language statistics
+</p>
+<p align="center">
+  <sub>ACADEMIC BIG DATA &nbsp; / &nbsp; PROJECT 2 &nbsp; / &nbsp; IN DEVELOPMENT</sub>
+</p>
+
+<table align="center">
+  <thead>
+    <tr>
+      <th align="center">Apache NiFi</th>
+      <th align="center">Apache Kafka</th>
+      <th align="center">Apache Spark</th>
+      <th align="center">Python</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><code>1.28.1</code></td>
+      <td align="center"><code>4.2.2</code></td>
+      <td align="center"><code>4.2.1</code></td>
+      <td align="center"><code>3.12.3</code></td>
+    </tr>
+    <tr>
+      <td align="center">Ingestion A</td>
+      <td align="center">Message bus</td>
+      <td align="center">Stream processing</td>
+      <td align="center">Ingestion B</td>
+    </tr>
+  </tbody>
+</table>
+
+<p align="center">
+  <a href="#overview">Overview</a> &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#wire-contract">Data Contract</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#team">Team</a> &nbsp;·&nbsp;
+  <a href="#documentation">Docs</a>
+</p>
+
+---
 
 ## Overview
 
@@ -18,23 +55,40 @@ The planned design pairs two interchangeable ingestion paths with a shared downs
 ## Architecture
 
 ```mermaid
-flowchart LR
-    Input["Jetstream live feed<br/>Genuine replay or manual ready file"]
-    NiFi["Mode A · Apache NiFi<br/>Validate, normalize, DetectDuplicate"]
-    Python["Mode B · Python producer<br/>Validate, normalize, bounded dedup"]
-    Kafka["Shared Apache Kafka<br/>One local broker · one partition"]
-    Spark["Shared Spark Structured Streaming<br/>Event-time windows · counts and shares"]
-    Console["Console aggregates"]
-    Checkpoint["Local checkpoint"]
+flowchart TB
+    Input["INPUT SOURCES<br/>Bluesky Jetstream · live<br/>Recorded replay · manual input file"]
+    A["MODE A · APACHE NiFi<br/>Validate and normalize<br/>DetectDuplicate"]
+    B["MODE B · PYTHON PRODUCER<br/>Validate and normalize<br/>Bounded deduplication"]
+    K["SHARED APACHE KAFKA<br/>Four-field JSON v1 · null key<br/>One local broker · one partition"]
+    S["SHARED SPARK STRUCTURED STREAMING<br/>Parse and validate · event-time windows<br/>Language counts and per-post shares"]
+    O["CONSOLE OUTPUT<br/>Counts and percentages"]
+    C["LOCAL CHECKPOINT<br/>Offsets and processing state"]
 
-    Input --> NiFi
-    Input --> Python
-    NiFi -->|Four-field JSON v1| Kafka
-    Python -->|Four-field JSON v1| Kafka
-    Kafka --> Spark
-    Spark --> Console
-    Spark --> Checkpoint
+    Input --> A
+    Input --> B
+    A --> K
+    B --> K
+    K --> S
+    S --> O
+    S -.-> C
+
+    classDef source fill:#17365b,stroke:#60a5fa,stroke-width:2px,color:#ffffff;
+    classDef nifi fill:#103b3e,stroke:#2dd4bf,stroke-width:2px,color:#ffffff;
+    classDef python fill:#493917,stroke:#facc15,stroke-width:2px,color:#ffffff;
+    classDef kafka fill:#342552,stroke:#c4b5fd,stroke-width:2px,color:#ffffff;
+    classDef spark fill:#512e1d,stroke:#fb923c,stroke-width:2px,color:#ffffff;
+    classDef output fill:#164333,stroke:#4ade80,stroke-width:2px,color:#ffffff;
+    classDef state fill:#334155,stroke:#94a3b8,stroke-width:2px,color:#ffffff;
+    class Input source;
+    class A nifi;
+    class B python;
+    class K kafka;
+    class S spark;
+    class O output;
+    class C state;
 ```
+
+**Reading the diagram:** Mode A and Mode B are alternatives, not two simultaneous live producers. Both publish the same wire contract to Kafka. Spark maintains its local checkpoint separately from the visible console output.
 
 The diagram shows the target architecture and working contract draft, not an assertion that both ingestion paths have been implemented or accepted. One live producer and one manual inbox reader run at a time. Live mode uses the shared `bluesky-languages` topic and a compatible checkpoint across a controlled handover. Replay and tests use isolated profiles and state. Spark uses one aggregation per running profile and leaves identity-based deduplication to the ingestion paths. The demo uses preliminary Complete output and a separate Append watermark test. Genuine handling requires privacy and source clearance. [Architecture details](docs/architecture/ARCHITECTURE.md) · [C01–C06 contracts](docs/integration/INTEGRATION_CONTRACT.md)
 
