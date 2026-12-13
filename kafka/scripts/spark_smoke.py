@@ -11,18 +11,21 @@ from pyspark.sql import SparkSession, Window, functions as F, types as T
 
 def show_fixture(batch, _batch_id):
     by_window = Window.partitionBy("window")
+    window_format = "yyyy-MM-dd HH:mm:ss"
     result = (
         batch.withColumn("posts", F.max(F.when(F.col("language") == "__ALL__", F.col("count"))).over(by_window))
         .where(F.col("language") != "__ALL__")
-        .select(F.col("window.start").alias("window_start_utc"), F.col("window.end").alias("window_end_utc"),
+        .select(F.date_format("window.start", window_format).alias("window_start_utc"),
+                F.date_format("window.end", window_format).alias("window_end_utc"),
                 "language", "count", "posts", F.round(100 * F.col("count") / F.col("posts"), 2).alias("share_pct"))
         .orderBy("window_start_utc", "language")
     )
-    expected = [("ar", 2, 2, 100.0), ("en", 1, 2, 50.0)]
+    expected_window = ("2026-12-09 00:00:00", "2026-12-09 00:01:00")
+    expected = [(*expected_window, "ar", 2, 2, 100.0), (*expected_window, "en", 1, 2, 50.0)]
     records = result.collect()
-    actual = [(row.language, row["count"], row.posts, row.share_pct) for row in records]
+    actual = [tuple(row) for row in records]
     if actual != expected:
-        raise ValueError(f"Synthetic count/share oracle mismatch. Expected {expected}, got {actual}.")
+        raise ValueError(f"Synthetic UTC window/count/share oracle mismatch. Expected {expected}, got {actual}.")
     print("WP03 synthetic test, preliminary window totals", flush=True)
     for row in records:
         print(f"{row.window_start_utc} to {row.window_end_utc} UTC  "
