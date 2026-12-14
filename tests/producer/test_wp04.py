@@ -1,0 +1,297 @@
+import asyncio
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import AsyncMock, patch
+from uuid import uuid4
+
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "producer/src"))
+
+from manual_input import build_submission, write_submission
+from producer import Publisher, endpoint_url, isolated_topic, pump_inbox, receive_live
+from records import (COLLECTION, Rejected, live_identity, manual_record, normalize_languages,
+                     parse_object, provider_record, require_time, wire_record)
+from replay import check_minimized, manifest_path, minimized, new_manifest, read_capture, save_capture
+
+
+VECTORS = json.loads((ROOT / "tests/integration/m02_integration_vectors.json").read_text())
+C01 = json.loads((ROOT / "tests/integration/c01_vectors.json").read_text())
+REFERENCE = VECTORS["reference_clock_us"]
+SECRET = bytes.fromhex(VECTORS["hmac"]["test_only_key_hex"])
+
+
+def post(alias="A", tags=None, operation="create", time_us=1796774401000000):
+    return {"kind": "commit", "did": "synthetic-fixture", "time_us": time_us,
+            "commit": {"collection": COLLECTION, "operation": operation, "rkey": alias,
+                       "record": {"langs": ["ar", "en"] if tags is None else tags}}}
+
+
+class TestClient:
+    def __init__(self, full=0):
+        self.full = full
+        self.messages = []
+        self.callbacks = []
+
+    def poll(self, _seconds):
+        return 0
+
+    def produce(self, topic, *, key, value, on_delivery):
+        if self.full:
+            self.full -= 1
+            raise BufferError
+        self.messages.append((topic, key, json.loads(value)))
+        self.callbacks.append(on_delivery)
+
+    def finish(self, error=None):
+        self.callbacks.pop(0)(error, None)
+
+
+class Records(unittest.TestCase):
+    def test_shared_normalization(self):
+        for case in C01["normalization_cases"]:
+            with self.subTest(case=case):
+                self.assertEqual(normalize_languages(case["input"])[0], case["expected"])
+
+    def test_shared_clock_bounds(self):
+        for case in C01["clock_cases"]["cases"]:
+            with self.subTest(case=case):
+                if case["expected"]:
+                    self.assertEqual(require_time(case["time_us"], C01["clock_cases"]["reference_us"]), case["time_us"])
+                else:
+                    with self.assertRaisesRegex(Rejected, "invalid_time"):
+                        require_time(case["time_us"], C01["clock_cases"]["reference_us"])
+
+    def test_json_errors(self):
+        for raw in (b"\xff", b"{", b"[]", b'{"a":1,"a":2}', b'{"a":{"b":1,"b":2}}', b'{"a":NaN}',
+                    b'{}{}', b'\xef\xbb\xbf{}'):
+            with self.subTest(raw=raw), self.assertRaisesRegex(Rejected, "invalid_(json|type)"):
+                parse_object(raw)
+
+    def test_timestamp_lexical_token_and_bounds(self):
+        for token in ('"1796774401000000"', "1.796774401e15", "1796774401000000.0", "true", "null",
+                      "0", "-1", "4102444800000000", str(REFERENCE + 60_000_001)):
+            event = post(time_us=parse_object(f'{{"value":{token}}}')["value"])
+            with self.subTest(token=token), self.assertRaisesRegex(Rejected, "invalid_time"):
+                provider_record(event, "live", REFERENCE, secret=SECRET)
+
+    def test_provider_checks_discriminator_precedence_and_shape(self):
+        cases = [({"kind": "identity"}, "filter_kind"), ({}, "invalid_type"),
+                 ({"kind": "commit", "commit": {"collection": "app.bsky.actor.profile"}}, "filter_collection"),
+                 ({"kind": "commit", "commit": {"collection": COLLECTION, "operation": "delete"}}, "filter_operation"),
+                 ({"kind": "commit", "commit": {"collection": COLLECTION, "operation": None}}, "invalid_type"),
+                 (post(tags="en"), "invalid_type"), ({**post(), "did": None}, "invalid_identity")]
+        for event, reason in cases:
+            with self.subTest(reason=reason), self.assertRaisesRegex(Rejected, reason):
+                provider_record(event, "live", REFERENCE, secret=SECRET)
+        event = post(tags=[])
+        event["commit"]["record"].pop("langs")
+        self.assertEqual(provider_record(event, "live", REFERENCE, secret=SECRET)[1]["languages"], [])
+        event = {**post(), "source_mode": "forged", "extra": "synthetic"}
+        expected = {"schema_version": 1, "event_time_us": 1796774401000000, "languages": ["ar", "en"],
+                    "source_mode": "live"}
+        self.assertEqual(provider_record(event, "live", REFERENCE, secret=SECRET)[1], expected)
+
+    def test_shared_hmac(self):
+        for row in VECTORS["hmac"]["vectors"]:
+            self.assertEqual(live_identity(SECRET, *row["fields"][1:]), row["expected_hmac_sha256"])
+
+    def test_endpoint_and_topic_safety(self):
+        for endpoint in ("ws://example.com:1234", "ws://127.0.0.1:1234/?cursor=1", "http://127.0.0.1:1234"):
+            with self.assertRaises(ValueError):
+                endpoint_url(endpoint, False)
+        with self.assertRaises(ValueError):
+            isolated_topic("bluesky-languages")
+        self.assertEqual(isolated_topic("bluesky-languages-test-a"), "bluesky-languages-test-a")
+
+
+class Admission(unittest.TestCase):
+    def new(self, full=0, capacity=100, ttl=120):
+        self.now = 0
+        self.client = TestClient(full=full)
+        return Publisher(self.client, "test", capacity=capacity, ttl=ttl, clock=lambda: self.now)
+
+    def test_shared_classification_and_ack_cut(self):
+        publisher = self.new()
+        fixture = VECTORS["clean_ingress"]
+        for item in fixture["attempts"]:
+            event = post(item["identity"], item["langs"], item["operation"], fixture["event_time_us_for_all_attempts"])
+            publisher.accept(lambda: provider_record(event, "live", REFERENCE, secret=SECRET))
+        self.assertEqual({k: publisher.counts[k.lower()] for k in fixture["expected_classification"]},
+                         fixture["expected_classification"])
+        publisher.pump()
+        self.assertEqual(publisher.counts["acknowledged"], 0)
+        self.assertEqual(publisher.counts["duplicate_pending"], 1)
+        self.assertEqual([key for _, key, _ in self.client.messages], [None] * 3)
+        self.assertEqual([value for _, _, value in self.client.messages], fixture["expected_wire_values"])
+        while self.client.callbacks:
+            self.client.finish()
+        self.assertEqual(publisher.counts["acknowledged"], fixture["expected_ack_if_drained_clean"])
+
+    def test_ttl_capacity_namespace_and_conflict(self):
+        publisher = self.new(capacity=1, ttl=2)
+        def item(key, lane="live", tags=None):
+            return key, wire_record(123, tags or ["ar"], lane), 0, 0
+
+        publisher.accept(lambda: item("A"))
+        publisher.accept(lambda: item("A", tags=["en"]))
+        publisher.pump()
+        self.client.finish()
+        publisher.accept(lambda: item("A"))
+        publisher.accept(lambda: item("A", "manual"))
+        publisher.pump()
+        self.client.finish()
+        self.now = 3
+        publisher.accept(lambda: item("A", "manual"))
+        self.assertEqual(publisher.counts["duplicate_conflict"], 1)
+        self.assertEqual(publisher.counts["duplicate_acknowledged"], 1)
+        self.assertEqual(publisher.counts["cache_evicted"], 1)
+        self.assertEqual(publisher.counts["cache_expired"], 1)
+        self.assertEqual(publisher.counts["admitted"], 3)
+
+    def test_enqueue_retry_and_ambiguous_ack(self):
+        publisher = self.new(full=1)
+        event = post()
+        decode = lambda: provider_record(event, "live", REFERENCE, secret=SECRET)
+        publisher.accept(decode)
+        publisher.pump()
+        self.now = 1
+        publisher.pump()
+        self.client.finish(error="synthetic timeout")
+        publisher.accept(decode)
+        self.assertEqual(publisher.counts["enqueue_retries"], 1)
+        self.assertEqual(publisher.counts["ambiguous"], 1)
+        self.assertEqual(publisher.counts["duplicate_ambiguous"], 1)
+        self.assertTrue(publisher.failed())
+        self.assertEqual(len(self.client.messages), 1)
+
+    def test_buffer_full_exhaustion_is_definite(self):
+        publisher = self.new(full=3)
+        publisher.accept(lambda: provider_record(post(), "live", REFERENCE, secret=SECRET))
+        for moment in range(3):
+            self.now = moment
+            publisher.pump()
+        self.assertEqual(publisher.counts["definite_failure"], 1)
+        self.assertEqual(publisher.counts["enqueue_retries"], 2)
+        self.assertFalse(publisher.pending)
+        self.assertFalse(self.client.messages)
+
+    def test_shared_replay_coordinates(self):
+        publisher = self.new()
+        fixture = VECTORS["replay_file_reference"]
+        data = "\n".join(fixture["physical_lines"]).encode() + b"\n"
+        digest = hashlib.sha256(data).hexdigest()
+        for line in fixture["attempt_line_numbers"]:
+            event = check_minimized(parse_object(fixture["physical_lines"][line - 1]))
+            publisher.accept(lambda: provider_record(event, "recorded", fixture["reference_clock_us"],
+                                                      coordinate=(digest, line)))
+        self.assertEqual(publisher.counts["duplicate_pending"], 1)
+        publisher.pump()
+        self.assertEqual([value for _, _, value in self.client.messages], fixture["expected_wire_values"])
+        with self.assertRaisesRegex(Rejected, "invalid_identity"):
+            provider_record(event, "recorded", fixture["reference_clock_us"], coordinate=(digest, 0))
+
+
+class Files(unittest.TestCase):
+    def test_shared_manual_strings(self):
+        for case in VECTORS["manual_cases"]:
+            if "input" not in case:
+                continue
+            if "expected_languages" not in case:
+                with self.assertRaises(ValueError):
+                    build_submission(case["input"])
+                continue
+            event, invalid, capped = build_submission(case["input"])
+            self.assertEqual(event["langs"], case["expected_languages"])
+            self.assertEqual(set(event), {"submission_id", "time_us", "langs"})
+            if case.get("diagnostic") == "cap":
+                self.assertGreater(capped, 0)
+            if case.get("diagnostic") == "invalid_members":
+                self.assertGreater(invalid, 0)
+
+    def test_manual_no_overwrite_and_mode_a_handoff(self):
+        event, _, _ = build_submission("EN_us, ar en-GB")
+        with tempfile.TemporaryDirectory() as tmp:
+            inbox = Path(tmp)
+            path = write_submission(inbox, event)
+            with self.assertRaises(FileExistsError):
+                write_submission(inbox, {**event, "langs": ["fr"]})
+            self.assertFalse(list((inbox / "tmp").iterdir()))
+            self.assertEqual(parse_object(path.read_bytes()), event)
+            self.assertEqual(manual_record(event, path.name, event["time_us"])[1]["languages"], ["en", "ar"])
+            with self.assertRaisesRegex(Rejected, "invalid_identity"):
+                manual_record(event, f"{uuid4()}.json", event["time_us"])
+
+    def test_manual_claim_retry_and_ack_cleanup(self):
+        client = TestClient()
+        publisher = Publisher(client, "test")
+        with tempfile.TemporaryDirectory() as tmp:
+            inbox = Path(tmp)
+            pending = inbox / "pending"
+            pending.mkdir()
+            event, _, _ = build_submission("ar en")
+            ready = write_submission(inbox, event)
+            pump_inbox(inbox, publisher)
+            self.assertFalse(ready.exists())
+            claimed = pending / ready.name
+            self.assertTrue(claimed.exists())
+            publisher.pump()
+            self.assertTrue(claimed.exists())
+            write_submission(inbox, event)
+            pump_inbox(inbox, publisher)
+            self.assertEqual(publisher.counts["duplicate_pending"], 1)
+            self.assertTrue(claimed.exists())
+            client.finish()
+            self.assertFalse(claimed.exists())
+            write_submission(inbox, event)
+            write_submission(inbox, {**event, "submission_id": str(uuid4())})
+            pump_inbox(inbox, publisher)
+            self.assertEqual(publisher.counts["duplicate_acknowledged"], 1)
+            self.assertEqual(publisher.counts["admitted"], 2)
+            publisher.pump()
+            client.finish(error="synthetic timeout")
+            self.assertEqual(len(list(pending.iterdir())), 1)
+
+    def test_replay_manifest_and_privacy(self):
+        event = post()
+        event["commit"]["record"].update(text="synthetic removed field", langs=["ar", {"unused": "discard"}])
+        with self.assertRaisesRegex(Rejected, "invalid_minimized_shape"):
+            check_minimized(event)
+        projected = minimized(event)
+        self.assertEqual(projected["commit"]["record"], {"langs": ["ar", None]})
+        self.assertNotIn("did", projected)
+        data = (json.dumps(projected) + "\n{}\n").encode()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.jsonl"
+            manifest = new_manifest("sample", "ws://127.0.0.1:1", REFERENCE - 1, REFERENCE, 2, data)
+            save_capture(path, data, manifest)
+            read_manifest, digest, lines = read_capture(path)
+            self.assertEqual(read_manifest, manifest)
+            self.assertEqual(digest, hashlib.sha256(data).hexdigest())
+            self.assertEqual(len(list(lines)), 2)
+            path.write_bytes(data + b"{}\n")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                read_capture(path)
+            manifest_path(path).write_text(json.dumps({**manifest, "provenance": "genuine"}))
+            path.unlink()  # The gate must reject before attempting to open the capture.
+            with self.assertRaisesRegex(ValueError, "D08 clearance"):
+                read_capture(path)
+
+
+class SourceBudget(unittest.IsolatedAsyncioTestCase):
+    async def test_readiness_failures_exhaust_reconnect_budget(self):
+        publisher = Publisher(TestClient(), "test")
+        with patch("producer.source_connection", side_effect=OSError) as connect, patch("producer.pause", new=AsyncMock()):
+            with self.assertRaisesRegex(ValueError, "retry budget exhausted"):
+                await receive_live("ws://127.0.0.1:1", SECRET, publisher, asyncio.Event())
+        self.assertEqual(connect.call_count, 4)
+        self.assertEqual(publisher.counts["source_reconnect_attempts"], 3)
+        self.assertEqual(publisher.counts["source_gap_uncertain"], 4)
+
+
+if __name__ == "__main__":
+    unittest.main()
