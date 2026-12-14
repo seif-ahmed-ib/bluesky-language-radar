@@ -1478,7 +1478,7 @@
           "version": "1.28.1"
         },
         "properties": {
-          "Delete Attributes Expression": "blr\\.(identity|digest|line|reference|tags|primary\\.tags|kind|collection|operation|transport|types\\.ok|capture\\..*)|websocket\\..*|absolute\\.path|path",
+          "Delete Attributes Expression": "blr\\.(identity|digest|line|reference|tags|primary\\.tags|kind|collection|operation|transport|types\\.ok|capture\\..*|publish\\.genuine)|websocket\\..*|absolute\\.path|path",
           "filename": "${uuid}.json",
           "Store State": "Do not store state",
           "canonical-value-lookup-cache-size": "100",
@@ -1690,6 +1690,7 @@
           "canonical-value-lookup-cache-size": "100",
           "blr.capture.mode": "#{Capture mode}",
           "blr.capture.genuine": "#{Allow genuine capture}",
+          "blr.publish.genuine": "#{Allow genuine publication}",
           "Stateful Variables Initial Value": null
         },
         "propertyDescriptors": {
@@ -1720,6 +1721,12 @@
           "blr.capture.genuine": {
             "name": "blr.capture.genuine",
             "displayName": "blr.capture.genuine",
+            "identifiesControllerService": false,
+            "sensitive": false
+          },
+          "blr.publish.genuine": {
+            "name": "blr.publish.genuine",
+            "displayName": "blr.publish.genuine",
             "identifiesControllerService": false,
             "sensitive": false
           },
@@ -2753,7 +2760,7 @@
           "Routing Strategy": "Route to Property name",
           "filtered": "${blr.tags:equals('[]')}",
           "capture.genuine": "${blr.tags:equals('[]'):not():and(${blr.capture.mode:replaceNull(''):replaceAll('^\"|\"$',''):equals('true')}):and(${blr.transport:replaceNull(''):replaceAll('^\"|\"$',''):equals('genuine')}):and(${blr.capture.genuine:replaceNull(''):replaceAll('^\"|\"$',''):equals('true')})}",
-          "publish": "${blr.tags:equals('[]'):not():and(${blr.capture.mode:replaceNull(''):replaceAll('^\"|\"$',''):equals('true'):not()}):and(${blr.transport:replaceNull(''):replaceAll('^\"|\"$',''):equals('genuine'):not()})}",
+          "publish": "${blr.tags:equals('[]'):not():and(${blr.capture.mode:replaceNull(''):replaceAll('^\"|\"$',''):equals('true'):not()}):and(${blr.transport:replaceNull(''):replaceAll('^\"|\"$',''):equals('genuine'):not():or(${blr.publish.genuine:equals('true'):and(${blr.capture.mode:equals('false')})})})}",
           "capture.synthetic": "${blr.tags:equals('[]'):not():and(${blr.capture.mode:replaceNull(''):replaceAll('^\"|\"$',''):equals('true')}):and(${blr.transport:replaceNull(''):replaceAll('^\"|\"$',''):equals('synthetic')})}"
         },
         "propertyDescriptors": {
@@ -5715,6 +5722,12 @@
         },
         {
           "name": "Allow genuine capture",
+          "sensitive": false,
+          "provided": false,
+          "value": "false"
+        },
+        {
+          "name": "Allow genuine publication",
           "sensitive": false,
           "provided": false,
           "value": "false"
