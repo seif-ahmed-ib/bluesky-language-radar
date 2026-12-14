@@ -2,26 +2,26 @@
 
 Use one local Kafka 4.2.2 KRaft broker with Java 21. The [central project example](../../config/project.example.json) supplies the bootstrap address, base topic and partition count. [C01 and C02](../integration/INTEGRATION_CONTRACT.md) define the record and profile contract. The [broker example](../../kafka/config/kraft-server.properties.example) is a native Kafka file for new installations.
 
-## Existing Seif runtime
+## Start an initialized local broker
 
-Run these commands from the repository root in Windows CMD. The launcher defaults to `$HOME/blr-runtime/tools/kafka_2.13-4.2.2`, `$HOME/blr-runtime/kafka-server.properties` and `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64`. The active config points to `$HOME/blr-runtime/kafka-data`. The broker binds only to `127.0.0.1:9092` and the controller to `127.0.0.1:9093` inside WSL. Clients in WSL use the advertised broker `localhost:9092`. Keep the plaintext listeners local.
+Run all commands from the checkout root in Ubuntu WSL Bash. Follow the [runbook](../team/DEMO_RUNBOOK.md#1-prepare-the-wsl-checkout-and-tools) for the per-terminal environment. The launcher defaults to `$HOME/blr-runtime/tools/kafka_2.13-4.2.2`, `$HOME/blr-runtime/kafka-server.properties` and `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64`. The active config points to `$HOME/blr-runtime/kafka-data`. The broker binds only to `127.0.0.1:9092` and the controller to `127.0.0.1:9093` inside WSL. Clients in WSL use the advertised broker `localhost:9092`. Keep the plaintext listeners local.
 
-**CMD 1** starts the broker in the foreground. Keep this window open. Kafka diagnostics are written privately under `~/blr-runtime/blr-kafka-logs/`.
+**Broker terminal** starts the broker in the foreground. Keep this window open. Kafka diagnostics are written privately under `~/blr-runtime/blr-kafka-logs/`.
 
-```cmd
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py validate
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py start
+```bash
+python3 kafka/scripts/local_kafka.py validate
+python3 kafka/scripts/local_kafka.py start
 ```
 
 `start` requires an existing ext4 data directory under the WSL home and validates the loopback listeners and the stored KRaft node ID. The launcher supplies `auto.create.topics.enable=false` to the process so topics require explicit creation, including on the existing config where the setting is absent. The active file and storage identity stay in place. `KAFKA_HOME`, `JAVA_HOME` and `BLR_KAFKA_CONFIG` can be set per Linux session for another machine with the same contract.
 
-**CMD 2** waits for a Kafka metadata response, then creates and describes the five baseline topics. `status` performs one bounded broker check. `wait-ready` retries during startup. Both return nonzero on failure. Before writing topics, the launcher checks that the managed broker for this config owns the broker port. `create-topics` creates any missing baseline topic and checks its shape. Existing incompatible topics result in a nonzero exit and require owner review.
+**Client terminal** waits for a Kafka metadata response, then creates and describes the five baseline topics. `status` performs one bounded broker check. `wait-ready` retries during startup. Both return nonzero on failure. Before writing topics, the launcher checks that the managed broker for this config owns the broker port. `create-topics` creates any missing baseline topic and checks its shape. Existing incompatible topics result in a nonzero exit and require owner review.
 
-```cmd
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py wait-ready
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py status
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py create-topics
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py verify-topics
+```bash
+python3 kafka/scripts/local_kafka.py wait-ready
+python3 kafka/scripts/local_kafka.py status
+python3 kafka/scripts/local_kafka.py create-topics
+python3 kafka/scripts/local_kafka.py verify-topics
 ```
 
 For the academic hand-in, the Bash topic commands used by the launcher are equivalent to the following. Use the launcher for broker ownership and shape checks. These values and the profile table come from C02. Disposable fixture topics use separate run IDs.
@@ -41,7 +41,7 @@ For the academic hand-in, the Bash topic commands used by the launcher are equiv
 
 ## First-time setup on a new machine
 
-Use the approved Kafka binary and JDK paths for that machine. Skip this block when an active config or Kafka storage already exists. Run it in WSL Bash from the repository root. These commands create a separate native config and format a newly created empty directory once. Any failure stops the block. Keep the generated KRaft identity private. If setup stops partway, inspect what was created before retrying.
+Set your Kafka and Java paths before running the block. It initializes the default config and data paths. To use other paths, set `config` and `storage` together, using the generated `log.dirs` entry for the same absolute `storage` path. Keep the broker and controller listeners on loopback and export the matching `BLR_KAFKA_CONFIG` in later sessions. Skip this block when an active config or Kafka storage already exists. Run it in WSL Bash from the repository root. These commands create a separate native config and format a newly created empty directory once. Any failure stops the block. Keep the generated KRaft identity private. If setup stops partway, inspect what was created before retrying.
 
 ```bash
 (
@@ -50,14 +50,14 @@ Use the approved Kafka binary and JDK paths for that machine. Skip this block wh
   runtime="$HOME/blr-runtime"
   config="$runtime/kafka-server.properties"
   storage="$runtime/kafka-data"
-  export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-  export KAFKA_HOME="$runtime/tools/kafka_2.13-4.2.2"
+  export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
+  export KAFKA_HOME="${KAFKA_HOME:-$runtime/tools/kafka_2.13-4.2.2}"
   test -x "$JAVA_HOME/bin/java"
   test -x "$KAFKA_HOME/bin/kafka-storage.sh"
   test ! -e "$config" && test ! -L "$config" || exit 1
   mkdir -p -- "$runtime"
   mkdir -- "$storage"
-  (set -o noclobber; sed "s|/home/YOUR_USER|$HOME|" kafka/config/kraft-server.properties.example > "$config")
+  (set -o noclobber; sed "s|^log\.dirs=.*|log.dirs=$storage|" kafka/config/kraft-server.properties.example > "$config")
   export BLR_KAFKA_CONFIG="$config"
   python3 kafka/scripts/local_kafka.py validate-new
   cluster_id=$("$KAFKA_HOME/bin/kafka-storage.sh" random-uuid)
@@ -70,21 +70,21 @@ On ordinary starts and restarts, use only the existing-runtime lifecycle command
 
 ## Synthetic publication and restart
 
-Run `smoke-publish` from CMD 2 while the broker is ready. The script verifies an empty run-specific topic, sends two synthetic C01 values synchronously with `acks=all`, and uses the console consumer to compare exact values. The earliest/latest offsets establish the complete `[0,2)` cut before and after consumption. The consumer's two-message limit bounds the read, while the offset checks detect excess writes. No payload is printed. Keep the `SMOKE_TOPIC` from the output for the Spark and restart checks.
+Run `smoke-publish` from the client terminal while the broker is ready. The script verifies an empty run-specific topic, sends two synthetic C01 values synchronously with `acks=all`, and uses the console consumer to compare exact values. The earliest/latest offsets establish the complete `[0,2)` cut before and after consumption. The consumer's two-message limit bounds the read, while the offset checks detect excess writes. No payload is printed. Keep the `SMOKE_TOPIC` from the output for the Spark and restart checks.
 
-```cmd
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py smoke-publish
-set "SMOKE_TOPIC=PASTE_THE_PRINTED_TOPIC_HERE"
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py stop
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py status
-echo %ERRORLEVEL%
+```bash
+python3 kafka/scripts/local_kafka.py smoke-publish
+SMOKE_TOPIC='paste-the-printed-topic-here'
+python3 kafka/scripts/local_kafka.py stop
+python3 kafka/scripts/local_kafka.py status
+echo $?
 ```
 
-Stop ingestion, drain producer acknowledgements, record the agreed Spark progress cut and stop Spark before broker shutdown if those clients are running. `stop` sends SIGTERM to the broker for this config and waits for exit. A stopped broker yields exit `1` from `status`. The start window may show a signal-related exit code. Relaunch `start` in CMD 1, then run from CMD 2:
+Stop ingestion, drain producer acknowledgements, record the agreed Spark progress cut and stop Spark before broker shutdown if those clients are running. `stop` sends SIGTERM to the broker for this config and waits for exit. A stopped broker yields exit `1` from `status`. The broker terminal may show a signal-related exit code. Relaunch `start` in the broker terminal, then run from the client terminal:
 
-```cmd
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py wait-ready
-wsl.exe -d Ubuntu-24.04 -u seif --exec python3 kafka/scripts/local_kafka.py smoke-check %SMOKE_TOPIC%
+```bash
+python3 kafka/scripts/local_kafka.py wait-ready
+python3 kafka/scripts/local_kafka.py smoke-check "$SMOKE_TOPIC"
 ```
 
 Expected result is the same two values and `[0,2)` after restart. To exercise input validation with the existing formatted runtime, `validate-new` and `smoke-check bluesky-languages` should both exit `1`. An invalid subcommand exits `2`. End the session with `stop`. Keep run topics and checkpoints private for evidence and coordinate retention under D09.
@@ -117,10 +117,10 @@ SPARK_HOME="$HOME/blr-runtime/tools/spark-4.2.1-bin-hadoop3"
   kafka/scripts/spark_smoke.py "$SMOKE_TOPIC"
 ```
 
-To verify cached consumption on Seif's existing machine, replace the package resolver with the locally cached connector and dependencies. This launch reads all required artifacts locally.
+For offline consumption, replace the package resolver with the complete [locally cached connector set](../../spark/README.md#cached-connector-and-offline-runs). This launch reads all four JARs locally.
 
 ```bash
-ivy="$HOME/.ivy2.5.2/jars"
+ivy="${BLR_IVY_JARS:-$HOME/.ivy2.5.2/jars}"
 jars="$ivy/org.apache.spark_spark-sql-kafka-0-10_2.13-4.2.1.jar"
 jars="$jars,$ivy/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.2.1.jar"
 jars="$jars,$ivy/org.apache.kafka_kafka-clients-3.9.2.jar,$ivy/org.apache.commons_commons-pool2-2.13.1.jar"

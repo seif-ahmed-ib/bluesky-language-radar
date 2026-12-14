@@ -1,4 +1,11 @@
 # Project status
+
+## Merged synthetic WP06 evidence — 2026-12-14
+
+At `9cba1f34d7f93d0cc166cf2e2bb9262161fab9bc`, the isolated synthetic WP06 campaign passed both end-to-end paths, Kafka readback parity, concurrent manual attribution, cross-adapter replay, the Append watermark case and selected checkpoint and ingress recovery cases. Genuine source and fallback acceptance remain blocked by D04/D08. Independent setup, the full regression and owner evidence remain open. This entry records runtime evidence without closing any milestone. See the [operator runbook](../team/DEMO_RUNBOOK.md) and [open decisions](../../README.md#genuine-data-and-academic-acceptance).
+
+## Initial setup (historical snapshot)
+
 As reported by Seif in the conversation: legacy Spark startup, DataFrame count=10 and RDD collect=[2,4,6,8,10] passed. WSL2 Ubuntu 24.04 installed and launched. Git and gh installed and authenticated. Private repo created, cloned, feat/integration created, directory scaffold and three ignore-pattern checks succeeded. Starter committed at 7323b18, pushed to feat/integration and opened as PR #1. Initial independent repository audit completed; corrections and final review remain pending. GitHub visibility and owner permissions verified; branch protection unavailable; collaborator onboarding pending.
 
 M00 planning reports Gemini, Claude, ChatGPT and Codex handbook audit received. Retrospective repository audit performed; full source audit, corrections and final approval remain open. No new project runtime tests have been run. M01 is in progress; no milestone is certified closed.
@@ -19,13 +26,13 @@ Gate: owner tests + full repository Codex audit + Seif approval before closure. 
 - Collaborator onboarding intentionally deferred until foundation preparation is complete.
 - All project runtime tests remain NOT RUN.
 
-## Foundation merge and team preparation
+## Foundation merge and team preparation (historical snapshot)
 - PR 1 merged successfully at a70ff01 following independent review and leader approval.
 - Five proposed work packages prepared for four members.
 - Team assignments, component branches and invitations remain pending.
 - M00 and M01 remain open. All runtime tests remain NOT RUN.
 
-## M02 contract reconciliation — 2026-12-09
+## M02 contract reconciliation — 2026-12-09 (historical snapshot)
 
 The reconciled planning baseline at `eaf7c7d18e0b92ebd0e35fbd1103a7a5e0f00aef` received independent review. Final documentation corrections and engineering policy are prepared locally for focused delta review. The [contract index](../integration/INTEGRATION_CONTRACT.md) links the selected working design and [open D01–D14 decisions](../decisions/DECISION_LOG.md). The PDF handbook was retained and its older technical guidance is marked superseded for M02 planning in README. M00/M01 open items remain open.
 
@@ -57,13 +64,13 @@ These are projected project risks, not demonstrated code defects. Probability H/
 
 | Risk | Severity / probability | Component · owner · due | Prevention or mitigation | Detection / evidence | Status |
 |---|---|---|---|---|---|
-| Integration failure or disconnected stages | Critical / H | All · L/all · M05–M07/M13 | Thin A/B and complete entrypoints, fix first failing interface | Actual offsets→output, full launch from merged checkout | Open, NOT RUN |
+| Integration failure or disconnected stages | Critical / H | All · L/all · M05–M07/M13 | Thin A/B and complete entrypoints, fix first failing interface | Actual offsets→output, full launch from merged checkout | Synthetic WP06 passed; genuine and independent setup open |
 | Late pilot or source/API interruption | High / H | Source · N/P/L · M04/M06–M07/M12 | Earliest approved pilot; bounded reconnect and approved capture | T01 genuine 10 min, S01, genuine A/B and fallback evidence | NOT RUN, genuine use gated |
 | Identifier exposure | High / M | Ingress/cache/evidence · L/N/P · before genuine use | Private token, minimal local capture, control provenance and retention | D08 approval, T23 export/log/Kafka/provenance checks | Open |
 | Contract mismatch | High / M | N/P/K/S · L/all · M02–M07 | Shared C01–C06/vectors with affected-owner review | T10/T11 parity and strict validation | Open |
 | Versions or configuration drift | High / H | Stack/config · K/L · M03/M05 | Verify exact builds, compare effective native settings, preserve legacy | T24/S03 evidence and local parity checks | Open |
 | Cache loss or residual duplicates | High / M | Ingress/publish · N/P/L · M06/M07/M12 | Bounded cache, retry downstream of dedup; expose uncertainty | T22 cache/ack failure and controlled cuts | Open |
-| Wrong shares or checkpoint behavior | High / M | Spark/state · S/K/L · M08/M12 | Approved denominator; profile isolation, compatible restart | T14/T15/T18/T20 expected/actual and offsets | NOT RUN |
+| Wrong shares or checkpoint behavior | High / M | Spark/state · S/K/L · M08/M12 | Approved denominator; profile isolation, compatible restart | T14/T15/T18/T20 expected/actual and offsets | Exercised synthetic cases passed; full acceptance open |
 | Missing evidence or demo failure | High / M | Integration/delivery · L/all · M13/M14 | Save sanitized evidence by SHA, rehearse complete launch and fallback | Traceable tests, live five CMD and approved backup | NOT RUN |
 | Knowledge or onboarding gap | High / M | Team · L/all · onboarding/M14 | Teach-back during feature delivery, authorized access and setup support | Member demonstrations and accepted access | Open, teach-back not tested |
 | Overengineering | Medium / M | Scope · L/all · each PR | Apply eight questions and defer extras | Exact PR complexity/dependency review | Watch |
