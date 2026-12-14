@@ -33,7 +33,8 @@ DEFAULTS = {
     "Cache client keystore": "/configure/blr/cache/client.p12",
     "Cache client truststore": "/configure/blr/cache/client-trust.p12",
     "Cache client store password": "",
-    "Capture mode": "false", "Allow genuine capture": "false", "Capture directory": "/configure/blr/capture",
+    "Capture mode": "false", "Allow genuine capture": "false", "Allow genuine publication": "false",
+    "Capture directory": "/configure/blr/capture",
 }
 
 
@@ -182,13 +183,18 @@ def build(api, name, parameters):
           "filtered": combine("and", negate(manual), negate(eq("blr.reason", "invalid_minimized_shape")), outside)})
     empty = "${blr.tags:equals('[]')}"
     capture = eq("blr.capture.mode", "true")
+    genuine = eq("blr.transport", "genuine")
+    # Only the literal publication and capture settings can authorize genuine publication.
+    genuine_publish = combine("and", "${blr.publish.genuine:equals('true')}",
+                              "${blr.capture.mode:equals('false')}")
     proc("capture_switch", "Set capture trial controls", "UpdateAttribute", 2460, 245,
-         {"blr.capture.mode": "#{Capture mode}", "blr.capture.genuine": "#{Allow genuine capture}"})
+         {"blr.capture.mode": "#{Capture mode}", "blr.capture.genuine": "#{Allow genuine capture}",
+          "blr.publish.genuine": "#{Allow genuine publication}"})
     proc("language_filter", "Filter empty tags and select publish or capture", "RouteOnAttribute", 2870, 245,
-         {"filtered": empty, "publish": combine("and", negate(empty), negate(capture), negate(eq("blr.transport", "genuine"))),
+         {"filtered": empty,
+          "publish": combine("and", negate(empty), negate(capture), combine("or", negate(genuine), genuine_publish)),
           "capture.synthetic": combine("and", negate(empty), capture, eq("blr.transport", "synthetic")),
-          "capture.genuine": combine("and", negate(empty), capture, eq("blr.transport", "genuine"),
-                                     eq("blr.capture.genuine", "true"))})
+          "capture.genuine": combine("and", negate(empty), capture, genuine, eq("blr.capture.genuine", "true"))})
     proc("normalize", "Lowercase tags and keep primary language codes", "UpdateAttribute", 3280, 245,
          {"blr.primary.tags": "${blr.tags:replace('I','i'):toLower():replace('_','-'):replaceAll('-[a-z0-9-]+(?=\")','')}"})
     script("finish", "Distinct tags, cap and private HMAC", "ingress.groovy", 3690, 245,
@@ -219,7 +225,7 @@ def build(api, name, parameters):
     proc("topic", "Select C02 topic and strip private routing metadata", "UpdateAttribute", 4920, 245,
          {"blr.normal.topic": "#{Normal topic}", "blr.replay.topic": "#{Replay topic}", "filename": "${uuid}.json",
           "Delete Attributes Expression": (r"blr\.(identity|digest|line|reference|tags|primary\.tags|kind|collection|"
-                                           r"operation|transport|types\.ok|capture\..*)|websocket\..*|absolute\.path|path")})
+                                           r"operation|transport|types\.ok|capture\..*|publish\.genuine)|websocket\..*|absolute\.path|path")})
     counter("admitted", 5330, 245)
     proc("publish", "Publish one C01 value with broker ACK", "PublishKafka_2_6", 5740, 245,
          {"bootstrap.servers": "#{Kafka brokers}",

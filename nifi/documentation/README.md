@@ -19,13 +19,14 @@ flowchart LR
     T -->|capture| Q[Minimize, merge and seal I03]
     Q --> I[PutFile writes data, then manifest]
     T -->|invalid or filtered| X[Count and release terminal claim]
+    T -->|unmatched routing| H[Hold for reconciliation]
     D -->|duplicate| X
     D -->|non-duplicate| K[Select topic and strip routing attributes]
     K --> P[PublishKafka 2.6]
     P -->|broker acknowledged| X
     P -->|publish failure| B[RetryFlowFile]
     B -->|retry same admitted file| P
-    B -->|exhausted| H[Hold for reconciliation]
+    B -->|exhausted| H
     D -->|cache uncertain| H
 ```
 
@@ -46,6 +47,7 @@ Open the local HTTPS NiFi UI (commonly [https://localhost:8443/nifi/](https://lo
 | Kafka brokers, Normal topic, Replay topic | Use `localhost:9092` and explicitly create separate single-partition RF1 topics for synthetic tests. Follow C02 topic selection after deployment approval. |
 | Synthetic socket | A local mock at `ws://127.0.0.1:<port>`. Enable the synthetic Jetty service. |
 | Genuine socket | Leave the genuine WebSocket processor and its Jetty client service disabled. D04/D08 govern the endpoint and trusted TLS configuration for the approved pilot. |
+| Allow genuine publication | Defaults to `false`. Eligible genuine-labelled live records require literal `true` here and literal `false` in Capture mode to enter the standard deduplication and Kafka path. Genuine operation requires Seif’s recorded D04/D08 approval and verified WSS certificate and hostname checks. |
 | Script directory | Absolute path to this checkout's `nifi/flows`, readable by the NiFi runtime user. |
 | Jackson directory | Under the running NiFi 1.28.1 installation, use `work/nar/extensions/nifi-kafka-2-6-nar-1.28.1.nar-unpacked/NAR-INF/bundled-dependencies`. The script uses NiFi's existing Jackson JARs. |
 | HMAC file | Regular owner-only file with exactly 32 bytes on the Linux filesystem, outside Git. Use a synthetic key for tests. |
@@ -111,6 +113,8 @@ Use dedicated server and client certificates with the appropriate server/client 
 
 `EvaluateJsonPath` extracts kind, collection, operation and the vetted tag array. The first `RouteOnAttribute` implements eligibility and preserves precedence for recognized out-of-scope events. The second filters empty arrays and selects the publish or capture lane. `UpdateAttribute` lowercases ASCII tags, converts underscores to hyphens and strips subtags. Groovy handles strict UTF-8, duplicate JSON keys, typed and lexical integer validation, safe token vetting, distinct first-seen order and the cap of three. It also handles private HMAC and filesystem operations. Scripts use the bundled Groovy engine, NiFi's Jackson libraries and the JDK.
 
+The G02 publication gate applies to the genuine live lane. An eligible genuine-labelled record without an enabled route follows the existing pending-classification connection to the reconciliation hold. With Capture mode `true`, genuine-labelled records require Allow genuine capture `true` to enter I03 capture. Synthetic live, I02 manual and I03 replay use their existing routes. Capture mode still suppresses publication across all lanes. The exported genuine WebSocket processor and Jetty client remain disabled.
+
 DetectDuplicate uses the private identity prefixed by profile and lane. Its duplicate description is the constant `BLR event`. Non-duplicates take the publication path. Cache failures enter pending classification for reconciliation because a cache error can leave admission uncertain. Kafka retries stay downstream of the detector. The server uses bounded FIFO storage in memory and DetectDuplicate checks age-off when an identity is encountered. Restarting the server clears it. Kafka acknowledgement and cache admission are separate events.
 
 Manual GetFile retains the ready file until the script creates a same-filesystem pending link, verifies it refers to the same file and compares its bytes to the queued FlowFile. Only a matching claim permits removal of the ready name. Terminal validation or duplicate outcomes and successful Kafka acknowledgements release the claim. I/O ambiguity or unequal bytes go to the private hold.
@@ -158,6 +162,18 @@ CACHE_PARAMETERS="$HOME/blr-runtime/private/synthetic-cache-parameters.json"
 Set `NIFI_TEST_HOME` to your disposable instance. The driver generates and imports a sanitized flow defined by the tracked builder, fills in a dedicated context and stages a synthetic HMAC key. It starts its own loopback fixtures. Expect three matching C01 records in A and B at `[0,3)`, two extra A records (a manual submission and a socket marker) for `[0,5)`, and two replay records at `[0,2)`. The output also records backpressure and replay retry suppression. The merged WP06 baseline exercised the checked-in export directly. To inspect the tracked export yourself, follow the manual import steps above.
 
 Use the run ID and `fixture_reference_us` printed by the driver to check the two ingest topics in Spark. In [the Spark launch](../../spark/README.md#profiles-and-launch) set `RUN_ID` to `a-<printed-run-id>` and then to `b-<printed-run-id>` in separate launches. Set `REFERENCE_US` to the printed clock for both. Use `--available-now`. Expect progress through end offset 5 in A and 3 in B. In the clean fixture's 00:00–00:01 UTC window on 2026-12-09, expect three posts and two contributions each for `ar` and `en`. A also has a later fixture window and a manual submission window.
+
+### Focused G02 routing check
+
+From the checkout root, use Java 11 and the libraries from an already unpacked NiFi 1.28.1 installation. This offline check uses NiFi’s Expression Language engine with synthetic FlowFile attributes. It checks default denial, explicit authorization, capture separation, and the existing synthetic live, I02 manual and I03 replay routes and topic selection. A builder-generated export can be supplied as an argument to run the same checks on it. Genuine-source and Kafka runtime evidence are outside this check.
+
+```bash
+NAR_DEPS="$NIFI_HOME/work/nar/extensions"
+STANDARD="$NAR_DEPS/nifi-standard-nar-1.28.1.nar-unpacked/NAR-INF/bundled-dependencies"
+GROOVY="$NAR_DEPS/nifi-groovyx-nar-1.28.1.nar-unpacked/NAR-INF/bundled-dependencies"
+"$JAVA_HOME/bin/java" -cp "$NIFI_HOME/lib/*:$STANDARD/*:$GROOVY/*" groovy.ui.GroovyMain \
+  nifi/documentation/test_publication_routing.groovy
+```
 
 ### Optional isolated fault checks
 
