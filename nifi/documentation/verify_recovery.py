@@ -11,7 +11,7 @@ import sys
 
 from confluent_kafka import TopicPartition
 
-from verify_mode_a import API, PROJECT, RUNTIME, consumer, latest, queue_count, set_state, wait_until
+from verify_mode_a import API, PROJECT, RUNTIME, consumer, latest, queue_count, set_cache_services, set_state, wait_until
 
 
 def broker_listening():
@@ -68,6 +68,7 @@ def run(args):
 
     assert not broker_listening()
     try:
+        set_cache_services(api, ids, "ENABLED")
         change([name for name in names if name != "retry"], "RUNNING")
         timestamp = submit(args.python_tree, args.run, "de")
         wait_until(lambda: queue_count(api, queues["publish:retry"]) == 1, "retry queue after broker refusal", 25)
@@ -125,6 +126,7 @@ def run(args):
         print(f"PASS bounded outage exhaustion, {attempts} failed publication attempts, one visible hold, no extra Kafka offset.", flush=True)
     finally:
         change(names, "STOPPED")
+        set_cache_services(api, ids, "DISABLED")
 
 
 if __name__ == "__main__":

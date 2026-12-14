@@ -15,12 +15,12 @@ flowchart LR
     J --> T[RouteOnAttribute checks eligibility and tags]
     T -->|publish| L[UpdateAttribute normalizes primary codes]
     L --> F[Distinct tags, cap and private HMAC]
-    F --> D[Provisional synthetic duplicate cache]
+    F --> D[DetectDuplicate with mutual TLS cache]
     T -->|capture| Q[Minimize, merge and seal I03]
     Q --> I[PutFile writes data, then manifest]
     T -->|invalid or filtered| X[Count and release terminal claim]
     D -->|duplicate| X
-    D -->|admitted| K[Select topic and strip routing attributes]
+    D -->|non-duplicate| K[Select topic and strip routing attributes]
     K --> P[PublishKafka 2.6]
     P -->|broker acknowledged| X
     P -->|publish failure| B[RetryFlowFile]
@@ -31,7 +31,7 @@ flowchart LR
 
 ## Import and configure
 
-From repository root in Windows CMD, enter WSL with `wsl.exe -d Ubuntu-24.04 -u seif`. Start the installed secure NiFi instance from a dedicated Bash terminal when needed:
+From repository root in Windows CMD, enter WSL with `wsl.exe -d Ubuntu-24.04 -u seif`. Before starting NiFi with this group, verify the dedicated guest rules described below. Start the installed secure NiFi instance from a dedicated Bash terminal:
 
 ```bash
 export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
@@ -52,15 +52,69 @@ Sign in to the existing [local NiFi UI](https://localhost:8443/nifi/) with Seif'
 | Replay inbox and manifest | Stage a closed copy of a private I03 JSONL capture in the replay inbox and point at its existing `.manifest.json`. Keep the verified source artifact outside the watched directory. |
 | Fixed live fixture clock and Allow genuine replay | Use the documented fixture reference in microseconds for a synthetic socket. Leave the clock unset for a real session. Keep genuine replay disabled until D08 approves the artifact and handling. |
 | Cache profile, entries and TTL | Use a separate namespace per synthetic run. Trial defaults are 100 recent identities and 120 seconds. D09 owns production limits. |
+| Cache server/client keystore, truststore and store password | Four private PKCS#12 files. Each truststore contains only the other side's certificate. Set each role's password as a sensitive NiFi parameter. Default-export passwords are empty. |
 | Capture mode, Capture directory and Allow genuine capture | Use a stopped, separate capture group. Set Capture mode to `true` and use an owner-only `data/fallback` directory on the ignored local path. Start the synthetic source and capture lane only. Keep Allow genuine capture `false` until D04/D08 and Seif approve the source and handling. |
 
 Start the broker before the publisher. Start the counters, routing, scripts, publisher and desired approved adapter. Leave the hold port stopped. Kafka failure retries re-enter the publisher directly and keep the normalized FlowFile. Exhausted and uncertain work remain on visible hold connections. Stop inputs first, observe the queue and acknowledgement cut, then stop processors and services. Existing state is operator-managed. Do not drop queues or format Kafka as recovery.
+
+### Cache network guard and mutual TLS
+
+NiFi 1.28.1 binds the bundled cache server to a wildcard. The approved Ubuntu WSL guard restores only TCP 14559 rules, including destination checks for the guest's own Ethernet address. Keep the default Ubuntu `nftables.service` inactive. The dedicated rule file at `/etc/blr-nifi-cache-guard.nft` contains:
+
+```nft
+destroy table inet blr_nifi_cache_guard
+table inet blr_nifi_cache_guard {
+    chain input {
+        type filter hook input priority -10; policy accept;
+        iifname != "lo" tcp dport 14559 counter drop
+        ip daddr != 127.0.0.1 tcp dport 14559 counter drop
+        ip6 daddr != ::1 tcp dport 14559 counter drop
+    }
+}
+```
+
+The dedicated `/etc/systemd/system/blr-nifi-cache-guard.service` restores the table on Ubuntu startup:
+
+```ini
+[Unit]
+Description=Bluesky Language Radar NiFi cache port guard
+DefaultDependencies=no
+After=local-fs.target
+Wants=network-pre.target
+Before=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/blr-nifi-cache-guard.nft
+
+[Install]
+WantedBy=multi-user.target
+```
+
+On the approved Ubuntu environment, place those two files at the paths above and load the guard:
+
+```bash
+sudo apt-get install --no-install-recommends nftables=1.0.9-1ubuntu0.2
+sudo nft --check --file /etc/blr-nifi-cache-guard.nft
+sudo systemctl daemon-reload
+sudo systemctl enable --now blr-nifi-cache-guard.service
+```
+
+Check both commands below before starting the group or re-enabling the cache after a restart. Leave the server disabled if either check fails or the loaded table differs.
+
+```bash
+systemctl is-active --quiet blr-nifi-cache-guard.service
+sudo nft list table inet blr_nifi_cache_guard
+```
+
+Use dedicated server and client certificates with the appropriate server/client authentication usage. The client connects to `127.0.0.1`, which must be an IP SAN on the server certificate. Store keys and passwords outside Git with owner-only access. Once the guard and TLS settings are verified, enable the two restricted TLS contexts, then the cache server, then the cache client. Enable only one cache server on TCP 14559 at a time. Disable the client, server, then TLS contexts on controlled shutdown. To roll back the Linux table, stop the cache first, disable the dedicated service, and use `sudo nft destroy table inet blr_nifi_cache_guard`.
 
 ## Processing and evidence
 
 `EvaluateJsonPath` extracts kind, collection, operation and the vetted tag array. The first `RouteOnAttribute` implements eligibility and preserves precedence for recognized out-of-scope events. The second filters empty arrays and selects the publish or capture lane. `UpdateAttribute` lowercases ASCII tags, converts underscores to hyphens and strips subtags. Groovy handles strict UTF-8, duplicate JSON keys, typed and lexical integer validation, safe token vetting, distinct first-seen order and the cap of three. It also handles private HMAC and filesystem operations. Scripts use the bundled Groovy engine, NiFi's Jackson libraries and the JDK.
 
-The installed NiFi 1.28.1 bundled DistributedMapCacheServer has no bind-address property. An isolated loopback-only WSL network namespace measured its listener on `0.0.0.0:14557`. This blocks the C03 DetectDuplicate configuration under the existing runtime boundary. The provisional `deduplicate.groovy` cache is synthetic-only. Any production alternative needs explicit owner approval and academic clarification. The cache clears on process restart. Kafka success and cache admission are separate events.
+DetectDuplicate uses the private identity prefixed by profile and lane. Its duplicate description is the constant `BLR event`. Non-duplicates take the publication path. Cache failures enter pending classification for reconciliation because a cache error can leave admission uncertain. Kafka retries stay downstream of the detector. The server uses bounded FIFO storage in memory and DetectDuplicate checks age-off when an identity is encountered. Restarting the server clears it. Kafka acknowledgement and cache admission are separate events.
 
 Manual GetFile retains the ready file until the script creates a same-filesystem pending link, verifies it refers to the same file and compares its bytes to the queued FlowFile. Only a matching claim permits removal of the ready name. Terminal validation or duplicate outcomes and successful Kafka acknowledgements release the claim. I/O ambiguity or unequal bytes go to the private hold.
 
@@ -86,7 +140,20 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 /home/seif/blr-runtime/venv/bin/python nifi/documentation/verify_mode_a.py \
   --api http://127.0.0.1:18082/nifi-api \
   --nifi-runtime "$HOME/blr-runtime/wp02-nifi-backup-runtime" \
+  --cache-parameters "$HOME/blr-runtime/private/synthetic-cache-parameters.json" \
   --python-tree /mnt/c/Users/Seif/.codex/worktrees/blr-wp05-python/bluesky-language-radar
+```
+
+For F02 alone, use `verify_f02.py` with a disposable loopback NiFi API, the two detached checkouts, a private stage directory and private TLS parameter JSON. The JSON contains the six cache keystore, truststore and password parameters named in `nifi/flows/build_flow.py`. Restrict it to mode 0600 and use synthetic certs. The tool creates fresh Kafka test topics and reconciles exact Kafka offset intervals. Use a temporary export path unless intentionally regenerating the sanitized repository export.
+
+```bash
+worktrees=/mnt/c/Users/Seif/.codex/worktrees
+scratch=$(mktemp -d)
+"$HOME/blr-runtime/venv/bin/python" nifi/documentation/verify_f02.py \
+  --cache-parameters "$HOME/blr-runtime/private/synthetic-cache-parameters.json" \
+  --kafka-tree "$worktrees/blr-wp05-kafka/bluesky-language-radar" \
+  --python-tree "$worktrees/blr-wp05-python/bluesky-language-radar" \
+  --stage "$scratch" --export "$scratch/mode-a-backup.json"
 ```
 
 After a complete Mode A test, stop its broker gracefully and use the printed run ID for the separate outage/restart test. This command restarts only the designated disposable NiFi instance and the existing test broker. It requires the installed runtime to be ready for the first outage and the two reviewed detached checkouts.

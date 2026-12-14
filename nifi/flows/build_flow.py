@@ -14,6 +14,9 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = json.loads((ROOT / "config/project.example.json").read_text())
 VERSION = "1.28.1"
+CACHE_PORT = "14559"  # Keep aligned with the dedicated WSL guest firewall rule.
+CACHE_SERVICES = ("cache_server_tls", "cache_client_tls", "cache_server", "cache_client")
+SENSITIVE_PARAMETERS = {"Cache server store password", "Cache client store password"}
 DEFAULTS = {
     "Kafka brokers": PROJECT["bootstrap_servers"], "Normal topic": PROJECT["topic"] + "-test-a",
     "Replay topic": PROJECT["topic"] + "-test-a-replay", "Schema version": str(PROJECT["schema_version"]),
@@ -24,6 +27,12 @@ DEFAULTS = {
     "Script directory": "/configure/blr/nifi/flows", "Jackson directory": "/configure/blr/installed/jackson",
     "Fixed live fixture clock": "", "Allow genuine replay": "false", "Cache profile": "wp02-isolated",
     "Cache entries": "100", "Cache TTL seconds": "120",
+    "Cache server keystore": "/configure/blr/cache/server.p12",
+    "Cache server truststore": "/configure/blr/cache/server-trust.p12",
+    "Cache server store password": "",
+    "Cache client keystore": "/configure/blr/cache/client.p12",
+    "Cache client truststore": "/configure/blr/cache/client-trust.p12",
+    "Cache client store password": "",
     "Capture mode": "false", "Allow genuine capture": "false", "Capture directory": "/configure/blr/capture",
 }
 
@@ -63,13 +72,17 @@ def configure(api, resource, **changes):
     return api.call(resource, {"revision": current["revision"], "component": {"id": current["id"], **changes}}, "PUT")
 
 
+def context_parameters(parameters):
+    return [{"parameter": {"name": key, "value": value or None, "sensitive": key in SENSITIVE_PARAMETERS}}
+            for key, value in parameters.items()]
+
+
 def build(api, name, parameters):
     root = api.call("/flow/process-groups/root")["processGroupFlow"]["id"]
     if any(group["component"]["name"] == name for group in api.call(f"/process-groups/{root}/process-groups")["processGroups"]):
         raise ValueError("A process group already has that name.")
-    context = api.call("/parameter-contexts", entity({"name": f"{name} settings", "parameters": [
-        {"parameter": {"name": key, "value": value or None, "sensitive": False}} for key, value in parameters.items()
-    ]}))["id"]
+    context = api.call("/parameter-contexts", entity({"name": f"{name} settings",
+                                                       "parameters": context_parameters(parameters)}))["id"]
     group = api.call(f"/process-groups/{root}/process-groups", entity({"name": name, "position": {"x": 0, "y": 0},
                                                                      "parameterContext": {"id": context}}))["id"]
     parent = f"/process-groups/{group}"
@@ -91,13 +104,11 @@ def build(api, name, parameters):
         processors[key] = result["id"]
         return result["id"]
 
-    def socket_service(key, name, endpoint):
-        base = component(name, "org.apache.nifi.websocket.jetty.JettyWebSocketClient", "nifi-websocket-services-jetty-nar")
-        properties = {"websocket-uri": endpoint, "connection-timeout": "3 sec", "connection-attempt-timeout": "3",
-                      "session-maintenance-interval": "2 sec", "max-text-message-size": "128 KB",
-                      "max-binary-message-size": "128 KB"}
+    def service(key, name, full_type, bundle, properties):
+        base = component(name, full_type, bundle)
         result = api.call(parent + "/controller-services", entity({**base, "properties": properties}))
         services[key] = result["id"]
+        return result["id"]
 
     def edge(src, destinations, *relationships, limit=100):
         dest_id, dest_type = (hold, "OUTPUT_PORT") if destinations == "hold" else (processors[destinations], "PROCESSOR")
@@ -127,7 +138,11 @@ def build(api, name, parameters):
         return first[:-1] + "".join(f":{op}({item})" for item in others) + "}"
 
     for key, endpoint in (("mock", "#{Synthetic socket}"), ("genuine", "#{Genuine socket}")):
-        socket_service(key, key.title() + " Jetty client", endpoint)
+        service(key, key.title() + " Jetty client", "org.apache.nifi.websocket.jetty.JettyWebSocketClient",
+                "nifi-websocket-services-jetty-nar",
+                {"websocket-uri": endpoint, "connection-timeout": "3 sec", "connection-attempt-timeout": "3",
+                 "session-maintenance-interval": "2 sec", "max-text-message-size": "128 KB",
+                 "max-binary-message-size": "128 KB"})
         proc(key, key.title() + " WebSocket", "ConnectWebSocket", 0, 50 if key == "mock" else 245,
              {"websocket-client-controller-service": services[key], "websocket-client-id": "blr-" + key},
              bundle="websocket-processors", namespace="websocket", auto=("connected", "success"))
@@ -179,10 +194,28 @@ def build(api, name, parameters):
     script("finish", "Distinct tags, cap and private HMAC", "ingress.groovy", 3690, 245,
            {"Task": "finish", "KeyFile": "#{HMAC file}", "Profile": "#{Cache profile}",
             "SchemaVersion": "#{Schema version}", "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"})
-    script("cache", "Check synthetic private duplicate cache", "deduplicate.groovy", 4100, 245,
-           {"Capacity": "#{Cache entries}", "AgeSeconds": "#{Cache TTL seconds}"})
-    proc("admission", "Route duplicate or admitted", "RouteOnAttribute", 4510, 245,
-         {state: "${blr.disposition:equals('" + state + "')}" for state in ("duplicate", "admitted")})
+    for role in ("server", "client"):
+        password = "#{Cache " + role + " store password}"
+        service(f"cache_{role}_tls", f"Cache {role} restricted TLS", "org.apache.nifi.ssl.StandardRestrictedSSLContextService",
+                "nifi-ssl-context-service-nar",
+                {"Keystore Filename": "#{Cache " + role + " keystore}", "Keystore Type": "PKCS12",
+                 "Keystore Password": password, "Truststore Filename": "#{Cache " + role + " truststore}",
+                 "Truststore Password": password, "Truststore Type": "PKCS12", "SSL Protocol": "TLSv1.2"})
+    cache_bundle = "nifi-distributed-cache-services-nar"
+    # Controller services are created disabled. Apply and verify the guest firewall before enabling them.
+    service("cache_server", "Loopback-guarded in-memory cache server",
+            "org.apache.nifi.distributed.cache.server.map.DistributedMapCacheServer", cache_bundle,
+            {"Port": CACHE_PORT, "SSL Context Service": services["cache_server_tls"],
+             "Maximum Cache Entries": "#{Cache entries}", "Eviction Strategy": "First In, First Out",
+             "maximum-read-size": "1 MB"})
+    client = service("cache_client", "Mutually authenticated loopback cache client",
+                     "org.apache.nifi.distributed.cache.client.DistributedMapCacheClientService", cache_bundle,
+                     {"Server Hostname": "127.0.0.1", "Server Port": CACHE_PORT,
+                      "SSL Context Service": services["cache_client_tls"], "Communications Timeout": "3 sec"})
+    proc("cache", "Detect duplicates by private scoped identity", "DetectDuplicate", 4100, 245,
+         {"Distributed Cache Service": client, "Cache Entry Identifier": "${blr.identity}",
+          "FlowFile Description": "BLR event", "Age Off Duration": "#{Cache TTL seconds} sec",
+          "Cache The Entry Identifier": "true"})
     proc("topic", "Select C02 topic and strip private routing metadata", "UpdateAttribute", 4920, 245,
          {"blr.normal.topic": "#{Normal topic}", "blr.replay.topic": "#{Replay topic}", "filename": "${uuid}.json",
           "Delete Attributes Expression": (r"blr\.(identity|digest|line|reference|tags|primary\.tags|kind|collection|"
@@ -227,7 +260,7 @@ def build(api, name, parameters):
     for left, right in (("live_lane", "prepare"), ("genuine_lane", "prepare"), ("manual", "manual_lane"),
                         ("manual_lane", "prepare"), ("replay", "split"), ("split", "pace"), ("pace", "prepare"),
                         ("prepare", "received"), ("received", "extract"), ("capture_switch", "language_filter"),
-                        ("normalize", "finish"), ("finish", "cache"), ("cache", "admission"), ("topic", "admitted"),
+                        ("normalize", "finish"), ("finish", "cache"), ("topic", "admitted"),
                         ("minimize", "merge_capture"), ("seal_capture", "archive"), ("archive", "manifest"),
                         ("manifest", "archive_manifest")):
         edge(left, right, "success")
@@ -241,9 +274,8 @@ def build(api, name, parameters):
     edge("language_filter", "pending_classification", "unmatched")
     edge("merge_capture", "seal_capture", "merged")
     edge("cache", "pending_classification", "failure")
-    edge("admission", "topic", "admitted")
-    edge("admission", "duplicate", "duplicate")
-    edge("admission", "pending_classification", "unmatched")
+    edge("cache", "topic", "non-duplicate")
+    edge("cache", "duplicate", "duplicate")
     edge("extract", "pending_classification", "failure", "unmatched")
     edge("admitted", "publish", "success", limit=2)
     edge("publish", "acknowledged", "success")

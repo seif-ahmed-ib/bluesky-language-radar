@@ -21,7 +21,7 @@ from websockets.asyncio.server import serve
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "nifi/flows"))
-from build_flow import API, DEFAULTS, PROJECT, build, configure, entity, export
+from build_flow import API, CACHE_SERVICES, DEFAULTS, PROJECT, build, configure, context_parameters, entity, export
 
 
 RUNTIME = Path.home() / "blr-runtime"
@@ -48,6 +48,17 @@ def set_state(api, kind, identifier, state):
     resource = f"/{kind}/{identifier}"
     current = api.call(resource)
     api.call(resource + "/run-status", {"revision": current["revision"], "state": state}, "PUT")
+
+
+def set_cache_services(api, ids, state):
+    if state == "ENABLED":
+        subprocess.run(["systemctl", "is-active", "--quiet", "blr-nifi-cache-guard.service"], check=True)
+    for name in CACHE_SERVICES if state == "ENABLED" else reversed(CACHE_SERVICES):
+        service = ids["services"][name]
+        resource = f"/controller-services/{service}"
+        if api.call(resource)["component"]["state"] != state:
+            set_state(api, "controller-services", service, state)
+        wait_until(lambda: api.call(resource)["component"]["state"] == state, name)
 
 
 def queue_count(api, identifier):
@@ -121,15 +132,16 @@ def import_for_test(api, name, params, path):
         f"{api.url}/process-groups/{template['root']}/process-groups/upload"], text=True, timeout=25)
     group = json.loads(upload)["id"]
     parent = f"/process-groups/{group}"
-    context = api.call("/parameter-contexts", entity({"name": name + " synthetic settings", "parameters": [
-        {"parameter": {"name": key, "value": value or None, "sensitive": False}} for key, value in params.items()]}))["id"]
+    context = api.call("/parameter-contexts", entity({"name": name + " synthetic settings",
+                                                       "parameters": context_parameters(params)}))["id"]
     configure(api, parent, parameterContext={"id": context})
     processors = api.call(parent + "/processors")["processors"]
     services = api.call(f"/flow/process-groups/{group}/controller-services?includeAncestorGroups=false")["controllerServices"]
     assert len(processors) == len(template["processors"])
     assert all(item["component"]["state"] == ("DISABLED" if item["component"]["name"] == "Genuine WebSocket" else "STOPPED")
                for item in processors)
-    assert len(services) == 2 and all(item["component"]["state"] == "DISABLED" for item in services)
+    assert len(services) == len(template["services"])
+    assert all(item["component"]["state"] == "DISABLED" for item in services)
 
     def imported_ids(entries, originals, endpoint):
         imported = {item["component"]["name"]: item["id"] for item in entries}
@@ -146,7 +158,7 @@ def import_for_test(api, name, params, path):
         links[key] = item["id"]
     assert links.keys() == template["connections"].keys()
     print(f"PASS actual stopped sanitized export/import: {len(proc_ids)} processors, {len(links)} connections, "
-          "2 disabled Jetty services and disabled genuine source.", flush=True)
+          f"{len(service_ids)} disabled controller services and disabled genuine source.", flush=True)
     return {"group": group, "processors": proc_ids, "services": service_ids, "connections": links, "hold": hold}
 
 
@@ -205,6 +217,7 @@ async def verify_capture(args, api, params, stage, run):
 
 
 async def main(args):
+    tls_params = json.loads(args.cache_parameters.read_text())
     run = "wp02-" + uuid4().hex[:10]
     stage = args.nifi_runtime / "fixtures" / run
     stage.mkdir(parents=True)
@@ -253,7 +266,7 @@ async def main(args):
         url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
         jar_dir = (RUNTIME / "tools/nifi-1.28.1/work/nar/extensions/"
                    "nifi-kafka-2-6-nar-1.28.1.nar-unpacked/NAR-INF/bundled-dependencies")
-        params = DEFAULTS | {"Normal topic": topics["a"], "Replay topic": topics["replay"], "Synthetic socket": url,
+        params = DEFAULTS | tls_params | {"Normal topic": topics["a"], "Replay topic": topics["replay"], "Synthetic socket": url,
                              "Manual ready": str(manual), "Replay inbox": str(replay_inbox),
                              "Replay manifest": str(stage / "session.manifest.json"),
                              "Script directory": str(ROOT / "nifi/flows"), "Jackson directory": str(jar_dir),
@@ -265,6 +278,7 @@ async def main(args):
         (stage / "ids.json").write_text(json.dumps(ids))
         before = counters(api)
         try:
+            set_cache_services(api, ids, "ENABLED")
             set_state(api, "controller-services", ids["services"]["mock"], "ENABLED")
             wait_until(lambda: api.call(f"/controller-services/{ids['services']['mock']}")["component"]["state"] == "ENABLED",
                        "Jetty service enabled")
@@ -330,6 +344,7 @@ async def main(args):
                 if name != "genuine":
                     set_state(api, "processors", pid, "STOPPED")
             set_state(api, "controller-services", ids["services"]["mock"], "DISABLED")
+            set_cache_services(api, ids, "DISABLED")
 
     async with serve(b_socket, "127.0.0.1", 0) as server:
         url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
@@ -358,5 +373,6 @@ if __name__ == "__main__":
     parser.add_argument("--api", default="http://127.0.0.1:18082/nifi-api")
     parser.add_argument("--python-tree", required=True, type=Path)
     parser.add_argument("--nifi-runtime", required=True, type=Path)
+    parser.add_argument("--cache-parameters", required=True, type=Path, help="Private synthetic TLS parameter JSON")
     parser.add_argument("--export", type=Path)
     asyncio.run(main(parser.parse_args()))
