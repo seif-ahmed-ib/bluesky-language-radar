@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Paths
+import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.time.Instant
 import javax.crypto.Mac
@@ -65,10 +66,13 @@ def hmac = { List fields ->
     }
     mac.doFinal().encodeHex().toString()
 }
+def clockUs = {
+    def clock = Instant.now()
+    clock.epochSecond * 1000000L + clock.nano.intdiv(1000)
+}
 def reject = { reason ->
-    incoming.write('UTF-8', '')
+    incoming.write('UTF-8', '{"kind":"missing","collection":"missing","operation":"missing","tags":[]}')
     incoming.'blr.reason' = reason
-    incoming.'blr.disposition' = reason.startsWith('filter_') ? 'filtered' : 'invalid'
     REL_SUCCESS << incoming
 }
 
@@ -129,7 +133,74 @@ try {
         return
     }
 
+    if (prop('Task') == 'finish') {
+        def carrier = parse(read(incoming, 128 * 1024))
+        def lane = incoming.'blr.lane'
+        // UpdateAttribute has already lowercased and removed all regional subtags.
+        def normalized = json.readValue(incoming.'blr.primary.tags', List)
+        if (!normalized || normalized.any { !(it instanceof String) || !(it ==~ /[a-z]{2,3}/) }) {
+            throw new IOException('invalid_normalized_tags')
+        }
+        def distinct = new LinkedHashSet(normalized).toList()
+        incoming.'blr.capped.tags' = Math.max(0, distinct.size() - 3).toString()
+        def identity = carrier.identity
+        if (lane == 'live') identity = hmac(['blr-event-id-v1', carrier.did, collection, carrier.rkey, 'create'])
+        if (!identity) throw new IOException('identity_unavailable')
+        incoming.'blr.identity' = "${prop('Profile')}:${lane}:${identity}".toString()
+        incoming.write('UTF-8', JsonOutput.toJson([schema_version: Integer.parseInt(prop('SchemaVersion')),
+                                      event_time_us: carrier.time_us, languages: distinct.take(3), source_mode: lane]))
+        REL_SUCCESS << incoming
+        return
+    }
+
+    if (prop('Task') == 'minimize') {
+        def carrier = parse(read(incoming, 128 * 1024))
+        if (incoming.'blr.lane' != 'live' || !(incoming.'blr.transport' == 'synthetic' ||
+                (incoming.'blr.transport' == 'genuine' && prop('AllowGenuineCapture') == 'true'))) {
+            throw new IOException('capture_not_allowed')
+        }
+        // Only accepted, vetted tag candidates and the original timestamp enter the artifact.
+        incoming.write('UTF-8', JsonOutput.toJson([kind:'commit', time_us:carrier.time_us,
+                                  commit:[collection:collection, operation:'create', record:[langs:carrier.tags]]]) + '\n')
+        incoming.'blr.capture.provenance' = incoming.'blr.transport'
+        REL_SUCCESS << incoming
+        return
+    }
+
+    if (prop('Task') == 'seal') {
+        byte[] data = read(incoming, 16 * 1024 * 1024)
+        int count = 0
+        for (byte value : data) { if (value == 10) count++ }
+        if (count < 1 || count > 1000 || data[data.length - 1] != 10) throw new IOException('capture_size')
+        def provenance = incoming.'blr.capture.provenance'
+        if (!(provenance in ['synthetic','genuine'])) throw new IOException('capture_provenance')
+        long end = clockUs()
+        // A merged FlowFile's entry date starts at the merge. Its lineage starts at source intake.
+        long start = Math.min(end, incoming.getLineageStartDate() * 1000L)
+        def captureId = 'blr-' + UUID.randomUUID().toString()
+        incoming.filename = captureId + '.jsonl'
+        incoming.'blr.capture.manifest' = JsonOutput.toJson([
+            session:captureId, provenance:provenance,
+            endpoint:prop(provenance == 'genuine' ? 'GenuineEndpoint' : 'CaptureEndpoint'), capture_start_us:start,
+            capture_end_us:end, record_count:count, records_per_second:count * 1000000.0 / Math.max(1L, end-start),
+            minimization:'I03 accepted post allowlist; vetted language candidates only', sha256:sha(data),
+            access_and_retention:'owner-only local capture; retain according to D08/D09'
+        ])
+        REL_SUCCESS << incoming
+        return
+    }
+
+    if (prop('Task') == 'manifest') {
+        def name = incoming.filename
+        if (!(name ==~ /blr-[0-9a-f-]+\.jsonl/) || !incoming.'blr.capture.manifest') throw new IOException('manifest_missing')
+        incoming.write('UTF-8', incoming.'blr.capture.manifest')
+        incoming.filename = name.replaceFirst(/\.jsonl$/, '.manifest.json')
+        REL_SUCCESS << incoming
+        return
+    }
+
     def lane = incoming.'blr.lane'
+    byte[] queued
     if (lane == 'manual') {
         // GetFile retains the source. Claim it before processing and keep the private copy until ack.
         def ready = Paths.get(prop('ReadyDir')).toAbsolutePath().normalize()
@@ -148,92 +219,123 @@ try {
                 return
             }
             Files.createLink(claim, source)
-            incoming.'blr.claim' = claim.toString()
+            // Oversized work also retains both names for operator inspection.
+            try { queued = read(incoming, 128 * 1024) } catch (IllegalArgumentException ignored) {
+                throw new IOException('manual_claim_size')
+            }
+            byte[] claimed = Files.newInputStream(claim, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)
+                                  .withCloseable { it.readNBytes(128 * 1024 + 1) }
+            if (!Files.isSameFile(claim, source) || !MessageDigest.isEqual(queued, claimed)) {
+                // The operator retains both names on uncertainty. Neither copy is published.
+                throw new IOException('manual_claim_mismatch')
+            }
             Files.delete(source)
+            incoming.'blr.claim' = claim.toString()
         } catch (java.nio.file.FileAlreadyExistsException ignored) {
             // A retained claim owns this UUID, including uncertain deliveries after restart.
             session.remove(incoming)
             return
         }
+    } else {
+        queued = read(incoming, 128 * 1024)
     }
 
     def event
     try {
-        event = parse(read(incoming, 128 * 1024))
+        event = parse(queued)
     } catch (Exception ignored) {
         reject('invalid_json')
         return
     }
-    def clock = Instant.now()
-    long now = clock.epochSecond * 1000000L + clock.nano.intdiv(1000)
+    long now = clockUs()
     def timeUs, candidates, identity, did, rkey
-    if (lane == 'manual') {
-        if (event.keySet() != (['submission_id','time_us','langs'] as Set)) throw new IllegalArgumentException('invalid_type')
-        def id = requiredString(event.submission_id, 'invalid_identity')
-        UUID uuid
-        try { uuid = UUID.fromString(id) } catch (IllegalArgumentException ignored) {
-            throw new IllegalArgumentException('invalid_identity')
+    def carrier = [kind:'missing', collection:'missing', operation:'missing', tags:[]]
+    if (lane != 'manual') {
+        // Expose only bounded routing labels. JSONPath and the native router make the decision.
+        def label = { value, allowed ->
+            if (!(value instanceof String) || !value || !utf8.newEncoder().canEncode(value)) return 'missing'
+            value in allowed ? value : 'other'
         }
-        if (uuid.version() != 4 || uuid.variant() != 2 || uuid.toString() != id || incoming.filename != "${id}.json".toString()) {
-            throw new IllegalArgumentException('invalid_identity')
+        carrier.kind = label(event.kind, ['commit','identity','account'])
+        if (event.commit instanceof Map) {
+            carrier.collection = label(event.commit.collection, [collection, 'app.bsky.actor.profile'])
+            carrier.operation = label(event.commit.operation, ['create','update','delete'])
         }
-        timeUs = positiveTime(event.time_us, now)
-        candidates = event.langs
-        identity = id
-    } else {
-        if (lane == 'recorded') {
-            def replayCommit = event.commit instanceof Map ? event.commit : [:]
-            def replayRecord = replayCommit.record instanceof Map ? replayCommit.record : [:]
-            if (!event.keySet().every { it in ['kind','time_us','commit'] } ||
-                    !replayCommit.keySet().every { it in ['collection','operation','record'] } ||
-                    !replayRecord.keySet().every { it == 'langs' } ||
-                    (replayRecord.langs instanceof List && !replayRecord.langs.every { it == null || it instanceof String })) {
-                throw new IllegalArgumentException('invalid_minimized_shape')
-            }
-        }
-        if (requiredString(event.kind, 'invalid_type') != 'commit') { reject('filter_kind'); return }
-        if (!(event.commit instanceof Map)) throw new IllegalArgumentException('invalid_type')
-        def commit = event.commit
-        if (requiredString(commit.collection, 'invalid_type') != collection) { reject('filter_collection'); return }
-        if (requiredString(commit.operation, 'invalid_type') != 'create') { reject('filter_operation'); return }
-        if (lane == 'live') {
-            did = requiredString(event.did, 'invalid_identity')
-            rkey = requiredString(commit.rkey, 'invalid_identity')
-            long reference = prop('Reference') ? Long.parseLong(prop('Reference')) : now
-            timeUs = positiveTime(event.time_us, reference)
-        } else if (lane == 'recorded') {
-            if (!(incoming.'blr.digest' ==~ /[0-9a-f]{64}/) || !(incoming.'blr.line' ==~ /[1-9][0-9]*/)) {
+    }
+    try {
+        if (lane == 'manual') {
+            if (event.keySet() != (['submission_id','time_us','langs'] as Set)) throw new IllegalArgumentException('invalid_type')
+            def id = requiredString(event.submission_id, 'invalid_identity')
+            UUID uuid
+            try { uuid = UUID.fromString(id) } catch (IllegalArgumentException ignored) {
                 throw new IllegalArgumentException('invalid_identity')
             }
-            identity = "${incoming.'blr.digest'}:${incoming.'blr.line'}"
-            timeUs = positiveTime(event.time_us, Long.parseLong(incoming.'blr.reference'))
+            if (uuid.version() != 4 || uuid.variant() != 2 || uuid.toString() != id || incoming.filename != "${id}.json".toString()) {
+                throw new IllegalArgumentException('invalid_identity')
+            }
+            timeUs = positiveTime(event.time_us, now)
+            candidates = event.langs
+            identity = id
         } else {
-            throw new IllegalArgumentException('invalid_type')
+            if (lane == 'recorded') {
+                def replayCommit = event.commit instanceof Map ? event.commit : [:]
+                def replayRecord = replayCommit.record instanceof Map ? replayCommit.record : [:]
+                if (!event.keySet().every { it in ['kind','time_us','commit'] } ||
+                        !replayCommit.keySet().every { it in ['collection','operation','record'] } ||
+                        !replayRecord.keySet().every { it == 'langs' } ||
+                        (replayRecord.langs instanceof List && !replayRecord.langs.every { it == null || it instanceof String })) {
+                    throw new IllegalArgumentException('invalid_minimized_shape')
+                }
+            }
+            if (!(event.commit instanceof Map)) throw new IllegalArgumentException('invalid_type')
+            def commit = event.commit
+            if (lane == 'live') {
+                did = requiredString(event.did, 'invalid_identity')
+                rkey = requiredString(commit.rkey, 'invalid_identity')
+                long reference = prop('Reference') ? Long.parseLong(prop('Reference')) : now
+                timeUs = positiveTime(event.time_us, reference)
+            } else if (lane == 'recorded') {
+                if (!(incoming.'blr.digest' ==~ /[0-9a-f]{64}/) || !(incoming.'blr.line' ==~ /[1-9][0-9]*/)) {
+                    throw new IllegalArgumentException('invalid_identity')
+                }
+                identity = "${incoming.'blr.digest'}:${incoming.'blr.line'}"
+                timeUs = positiveTime(event.time_us, Long.parseLong(incoming.'blr.reference'))
+            } else {
+                throw new IllegalArgumentException('invalid_type')
+            }
+            if (!(commit.record instanceof Map)) throw new IllegalArgumentException('invalid_type')
+            candidates = commit.record.containsKey('langs') ? commit.record.langs : []
         }
-        if (!(commit.record instanceof Map)) throw new IllegalArgumentException('invalid_type')
-        candidates = commit.record.containsKey('langs') ? commit.record.langs : []
+        if (!(candidates instanceof List)) throw new IllegalArgumentException('invalid_type')
+        def vetted = []
+        int invalid = 0
+        candidates.each { item ->
+            if (!(item instanceof String) || !(item ==~ /[\x00-\x7f]*/)) { invalid++; return }
+            def tag = item.replaceAll(/^[ \t\r\n]+|[ \t\r\n]+$/, '')
+            if (!(tag ==~ /(?i)[a-z]{2,3}(?:[-_][a-z0-9]{1,8})*/) || tag ==~ /(?i)(?:und|zxx)(?:[-_].*)?/) {
+                invalid++; return
+            }
+            vetted.add(tag)
+        }
+        incoming.'blr.invalid.tags' = invalid.toString()
+        carrier.tags = vetted
+        carrier.time_us = timeUs
+        if (lane == 'live') {
+            // Private and transient in content only. JSONPath never extracts these fields.
+            carrier.did = did
+            carrier.rkey = rkey
+        } else {
+            carrier.identity = identity
+        }
+        incoming.'blr.types.ok' = 'true'
+    } catch (IllegalArgumentException error) {
+        def code = error.message
+        incoming.'blr.reason' = code in ['invalid_type','invalid_time','invalid_identity','invalid_minimized_shape'] ? code : 'invalid_type'
     }
-    if (!(candidates instanceof List)) throw new IllegalArgumentException('invalid_type')
-    def seen = new LinkedHashSet<String>()
-    int invalid = 0
-    candidates.each { item ->
-        if (!(item instanceof String) || !(item ==~ /[\x00-\x7f]*/)) { invalid++; return }
-        def tag = item.replaceAll(/^[ \t\r\n]+|[ \t\r\n]+$/, '').replace('_', '-').toLowerCase(Locale.ROOT)
-        def primary = tag.split('-', 2)[0]
-        if (!(tag ==~ /[a-z]{2,3}(?:-[a-z0-9]{1,8})*/) || primary in ['und','zxx']) { invalid++; return }
-        seen.add(primary)
-    }
-    incoming.'blr.invalid.tags' = invalid.toString()
-    incoming.'blr.capped.tags' = Math.max(0, seen.size() - 3).toString()
-    if (seen.isEmpty()) { reject('filter_no_tags'); return }
-    if (lane == 'live') identity = hmac(['blr-event-id-v1', did, collection, rkey, 'create'])
-    incoming.'blr.identity' = "${prop('Profile')}:${lane}:${identity}".toString()
-    incoming.'blr.disposition' = 'valid'
-    incoming.write('UTF-8', JsonOutput.toJson([schema_version: Integer.parseInt(prop('SchemaVersion')),
-                                   event_time_us: timeUs, languages: seen.take(3) as List, source_mode: lane]))
+    incoming.write('UTF-8', JsonOutput.toJson(carrier))
     REL_SUCCESS << incoming
 } catch (IllegalArgumentException error) {
-    if (prop('Task') == 'normalize') {
+    if (prop('Task') == 'prepare') {
         def code = error.message
         reject(code in ['invalid_json','invalid_type','invalid_time','invalid_identity','invalid_minimized_shape'] ? code : 'invalid_type')
     } else {

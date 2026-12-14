@@ -24,6 +24,7 @@ DEFAULTS = {
     "Script directory": "/configure/blr/nifi/flows", "Jackson directory": "/configure/blr/installed/jackson",
     "Fixed live fixture clock": "", "Allow genuine replay": "false", "Cache profile": "wp02-isolated",
     "Cache entries": "100", "Cache TTL seconds": "120",
+    "Capture mode": "false", "Allow genuine capture": "false", "Capture directory": "/configure/blr/capture",
 }
 
 
@@ -116,13 +117,25 @@ def build(api, name, parameters):
         proc(key, "Count " + key.replace("_", " "), "UpdateCounter", x, y,
              {"counter-name": "BLR " + key, "delta": "1"})
 
+    def eq(name, value):
+        return "${" + name + ":replaceNull(''):replaceAll('^\"|\"$',''):equals('" + value + "')}"
+
+    def negate(condition):
+        return condition[:-1] + ":not()}"
+
+    def combine(op, first, *others):
+        return first[:-1] + "".join(f":{op}({item})" for item in others) + "}"
+
     for key, endpoint in (("mock", "#{Synthetic socket}"), ("genuine", "#{Genuine socket}")):
         socket_service(key, key.title() + " Jetty client", endpoint)
         proc(key, key.title() + " WebSocket", "ConnectWebSocket", 0, 50 if key == "mock" else 245,
              {"websocket-client-controller-service": services[key], "websocket-client-id": "blr-" + key},
              bundle="websocket-processors", namespace="websocket", auto=("connected", "success"))
     configure(api, f"/processors/{processors['genuine']}", state="DISABLED")
-    proc("live_lane", "Set live adapter lane", "UpdateAttribute", 410, 50, {"blr.lane": "live"})
+    proc("live_lane", "Set synthetic live lane", "UpdateAttribute", 410, 50,
+         {"blr.lane": "live", "blr.transport": "synthetic"})
+    proc("genuine_lane", "Set approved genuine lane", "UpdateAttribute", 410, 245,
+         {"blr.lane": "live", "blr.transport": "genuine"})
     proc("manual", "Read complete manual ready files", "GetFile", 0, 440,
          {"Input Directory": "#{Manual ready}", "Keep Source File": "true", "File Filter": r"[^.].*\.json",
           "Recurse Subdirectories": "false", "Batch Size": "1", "Polling Interval": "1 sec"}, schedule="1 sec")
@@ -135,33 +148,71 @@ def build(api, name, parameters):
             "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"})
     proc("pace", "Pace recorded lines", "ControlRate", 820, 635,
          {"Rate Control Criteria": "flowfile count", "Maximum Rate": "10", "Time Duration": "1 sec"})
-    script("normalize", "Validate C01 and normalize private ingress", "ingress.groovy", 820, 245,
-           {"Task": "normalize", "KeyFile": "#{HMAC file}", "Profile": "#{Cache profile}",
-            "SchemaVersion": "#{Schema version}", "Reference": "#{Fixed live fixture clock}", "ReadyDir": "#{Manual ready}",
+    script("prepare", "Validate bytes and prepare typed fields", "ingress.groovy", 820, 245,
+           {"Task": "prepare", "Reference": "#{Fixed live fixture clock}", "ReadyDir": "#{Manual ready}",
             "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"})
     counter("received", 1230, 245)
-    proc("disposition", "Route valid, filtered and invalid", "RouteOnAttribute", 1640, 245,
-         {state: "${blr.disposition:equals('" + state + "')}" for state in ("valid", "filtered", "invalid")})
-    script("cache", "Detect duplicate private identities", "deduplicate.groovy", 2050, 245,
+    proc("extract", "Extract provider routing fields and language array", "EvaluateJsonPath", 1640, 245,
+         {"Destination": "flowfile-attribute", "Return Type": "json", "Path Not Found Behavior": "skip",
+          "blr.kind": "$.kind", "blr.collection": "$.collection", "blr.operation": "$.operation", "blr.tags": "$.tags"})
+    manual = eq("blr.lane", "manual")
+    commit = eq("blr.kind", "commit")
+    post = eq("blr.collection", "app.bsky.feed.post")
+    create = eq("blr.operation", "create")
+    outside = combine("or", combine("and", negate(eq("blr.kind", "missing")), negate(commit)),
+                      combine("and", commit, negate(eq("blr.collection", "missing")), negate(post)),
+                      combine("and", commit, post, negate(eq("blr.operation", "missing")), negate(create)))
+    proc("disposition", "Filter non-post and non-create events", "RouteOnAttribute", 2050, 245,
+         {"eligible": combine("and", eq("blr.types.ok", "true"), combine("or", manual, combine("and", commit, post, create))),
+          "filtered": combine("and", negate(manual), negate(eq("blr.reason", "invalid_minimized_shape")), outside)})
+    empty = "${blr.tags:equals('[]')}"
+    capture = eq("blr.capture.mode", "true")
+    proc("capture_switch", "Set capture trial controls", "UpdateAttribute", 2460, 245,
+         {"blr.capture.mode": "#{Capture mode}", "blr.capture.genuine": "#{Allow genuine capture}"})
+    proc("language_filter", "Filter empty tags and select publish or capture", "RouteOnAttribute", 2870, 245,
+         {"filtered": empty, "publish": combine("and", negate(empty), negate(capture), negate(eq("blr.transport", "genuine"))),
+          "capture.synthetic": combine("and", negate(empty), capture, eq("blr.transport", "synthetic")),
+          "capture.genuine": combine("and", negate(empty), capture, eq("blr.transport", "genuine"),
+                                     eq("blr.capture.genuine", "true"))})
+    proc("normalize", "Lowercase tags and keep primary language codes", "UpdateAttribute", 3280, 245,
+         {"blr.primary.tags": "${blr.tags:replace('I','i'):toLower():replace('_','-'):replaceAll('-[a-z0-9-]+(?=\")','')}"})
+    script("finish", "Distinct tags, cap and private HMAC", "ingress.groovy", 3690, 245,
+           {"Task": "finish", "KeyFile": "#{HMAC file}", "Profile": "#{Cache profile}",
+            "SchemaVersion": "#{Schema version}", "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"})
+    script("cache", "Check synthetic private duplicate cache", "deduplicate.groovy", 4100, 245,
            {"Capacity": "#{Cache entries}", "AgeSeconds": "#{Cache TTL seconds}"})
-    proc("admission", "Route duplicate or admitted", "RouteOnAttribute", 2460, 245,
+    proc("admission", "Route duplicate or admitted", "RouteOnAttribute", 4510, 245,
          {state: "${blr.disposition:equals('" + state + "')}" for state in ("duplicate", "admitted")})
-    proc("extract", "Extract safe JSONPath fields", "EvaluateJsonPath", 2870, 245,
-         {"Destination": "flowfile-attribute", "Return Type": "scalar", "Path Not Found Behavior": "skip",
-          "blr.mode": "$.source_mode", "blr.first.language": "$.languages[0]"})
-    proc("topic", "Select C02 topic and strip private routing metadata", "UpdateAttribute", 3280, 245,
+    proc("topic", "Select C02 topic and strip private routing metadata", "UpdateAttribute", 4920, 245,
          {"blr.normal.topic": "#{Normal topic}", "blr.replay.topic": "#{Replay topic}", "filename": "${uuid}.json",
-          "Delete Attributes Expression": r"blr\.(identity|digest|line|reference)|websocket\..*|absolute\.path|path"})
-    counter("admitted", 3690, 245)
-    proc("publish", "Publish one C01 value with broker ACK", "PublishKafka_2_6", 4100, 245,
+          "Delete Attributes Expression": (r"blr\.(identity|digest|line|reference|tags|primary\.tags|kind|collection|"
+                                           r"operation|transport|types\.ok|capture\..*)|websocket\..*|absolute\.path|path")})
+    counter("admitted", 5330, 245)
+    proc("publish", "Publish one C01 value with broker ACK", "PublishKafka_2_6", 5740, 245,
          {"bootstrap.servers": "#{Kafka brokers}",
-          "topic": "${blr.mode:equals('recorded'):ifElse(${blr.replay.topic},${blr.normal.topic})}",
+          "topic": "${blr.lane:equals('recorded'):ifElse(${blr.replay.topic},${blr.normal.topic})}",
           "acks": "all", "use-transactions": "false",
           "security.protocol": "PLAINTEXT", "enable.idempotence": "true", "retries": "3",
           "request.timeout.ms": "3000", "delivery.timeout.ms": "10000", "max.block.ms": "3 sec"},
          bundle="kafka-2-6", namespace="kafka.pubsub")
-    proc("retry", "Retry already admitted publication twice", "RetryFlowFile", 4100, 450,
+    proc("retry", "Retry already admitted publication twice", "RetryFlowFile", 5740, 450,
          {"retry-attribute": "blr.publish.retries", "maximum-retries": "2", "penalize-retries": "true"})
+    jackson = {"groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"}
+    script("minimize", "Keep only the I03 capture allowlist", "ingress.groovy", 2870, 50,
+           {"Task": "minimize", "AllowGenuineCapture": "#{Allow genuine capture}", **jackson})
+    proc("merge_capture", "Close a bounded JSONL batch", "MergeContent", 3280, 50,
+         {"Merge Strategy": "Bin-Packing Algorithm", "Merge Format": "Binary Concatenation",
+          "Correlation Attribute Name": "blr.capture.provenance", "Minimum Number of Entries": "2",
+          "Maximum Number of Entries": "1000", "Maximum Group Size": "16 MB", "Max Bin Age": "3 sec"},
+         auto=("original",))
+    script("seal_capture", "Seal capture and calculate digest", "ingress.groovy", 3690, 50,
+           {"Task": "seal", "CaptureEndpoint": "#{Synthetic socket}", "GenuineEndpoint": "#{Genuine socket}", **jackson})
+    put = {"Directory": "#{Capture directory}", "Conflict Resolution Strategy": "fail",
+           "Create Missing Directories": "false", "Permissions": "600"}
+    proc("archive", "Write closed I03 JSONL", "PutFile", 4100, 50, put)
+    script("manifest", "Release manifest after capture is written", "ingress.groovy", 4510, 50,
+           {"Task": "manifest", **jackson})
+    proc("archive_manifest", "Write compatible I03 manifest", "PutFile", 4920, 50, put, auto=("success",))
     for index, key in enumerate(("filtered", "invalid", "duplicate", "acknowledged", "publish_failed",
                                  "pending_classification", "source_failure", "adapter_failure")):
         counter(key, 1640 + index * 410, 830)
@@ -170,29 +221,37 @@ def build(api, name, parameters):
             "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"}, auto=("success",))
     hold = api.call(parent + "/output-ports", entity({"name": "Hold for operator reconciliation", "position": {"x": 4920, "y": 1030}}))["id"]
 
-    for key in ("mock", "genuine"):
-        edge(key, "live_lane", "text message", "binary message")
+    for key, lane in (("mock", "live_lane"), ("genuine", "genuine_lane")):
+        edge(key, lane, "text message", "binary message")
         edge(key, "source_failure", "failure")
-    for left, right in (("live_lane", "normalize"), ("manual", "manual_lane"), ("manual_lane", "normalize"),
-                        ("replay", "split"), ("split", "pace"), ("pace", "normalize"), ("normalize", "received"),
-                        ("received", "disposition"), ("cache", "admission"), ("topic", "admitted")):
+    for left, right in (("live_lane", "prepare"), ("genuine_lane", "prepare"), ("manual", "manual_lane"),
+                        ("manual_lane", "prepare"), ("replay", "split"), ("split", "pace"), ("pace", "prepare"),
+                        ("prepare", "received"), ("received", "extract"), ("capture_switch", "language_filter"),
+                        ("normalize", "finish"), ("finish", "cache"), ("cache", "admission"), ("topic", "admitted"),
+                        ("minimize", "merge_capture"), ("seal_capture", "archive"), ("archive", "manifest"),
+                        ("manifest", "archive_manifest")):
         edge(left, right, "success")
-    for state in ("filtered", "invalid"):
-        edge("disposition", state, state)
-    edge("disposition", "cache", "valid")
-    edge("disposition", "pending_classification", "unmatched")
+    edge("extract", "disposition", "matched")
+    edge("disposition", "filtered", "filtered")
+    edge("disposition", "invalid", "unmatched")
+    edge("disposition", "capture_switch", "eligible")
+    edge("language_filter", "filtered", "filtered")
+    edge("language_filter", "normalize", "publish")
+    edge("language_filter", "minimize", "capture.synthetic", "capture.genuine")
+    edge("language_filter", "pending_classification", "unmatched")
+    edge("merge_capture", "seal_capture", "merged")
     edge("cache", "pending_classification", "failure")
-    edge("admission", "extract", "admitted")
+    edge("admission", "topic", "admitted")
     edge("admission", "duplicate", "duplicate")
     edge("admission", "pending_classification", "unmatched")
-    edge("extract", "topic", "matched")
     edge("extract", "pending_classification", "failure", "unmatched")
     edge("admitted", "publish", "success", limit=2)
     edge("publish", "acknowledged", "success")
     edge("publish", "retry", "failure")
     edge("retry", "publish", "retry")
     edge("retry", "publish_failed", "failure", "retries_exceeded")
-    for key in ("split", "pace", "normalize", "cleanup"):
+    for key in ("split", "pace", "prepare", "finish", "cleanup", "minimize", "merge_capture", "seal_capture", "archive",
+                "manifest", "archive_manifest"):
         edge(key, "adapter_failure", "failure")
     for key in ("filtered", "invalid", "duplicate", "acknowledged"):
         edge(key, "cleanup", "success")

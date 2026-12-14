@@ -21,7 +21,7 @@ from websockets.asyncio.server import serve
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "nifi/flows"))
-from build_flow import API, DEFAULTS, PROJECT, build, export
+from build_flow import API, DEFAULTS, PROJECT, build, configure, entity, export
 
 
 RUNTIME = Path.home() / "blr-runtime"
@@ -106,6 +106,104 @@ async def offset(topic, end):
     await asyncio.to_thread(wait_until, lambda: latest(topic)[1] >= end, "Kafka isolated cut")
 
 
+def import_for_test(api, name, params, path):
+    # Generate the same sanitized file that will be delivered and execute the imported copy.
+    template = build(api, name + " stopped template", DEFAULTS)
+    export(api, template["group"], path)
+    definition = json.loads(path.read_text())
+    for context in definition["parameterContexts"].values():
+        assert {item["name"]: item["value"] for item in context["parameters"]} == {
+            key: value or None for key, value in DEFAULTS.items()}
+    assert "/mnt/c/" not in path.read_text() and "/home/seif" not in path.read_text()
+    upload = subprocess.check_output([
+        "curl", "-fsS", "-F", f"groupName={name}", "-F", "positionX=480", "-F", "positionY=480",
+        "-F", "clientId=wp02-fix-test", "-F", f"file=@{path};type=application/json",
+        f"{api.url}/process-groups/{template['root']}/process-groups/upload"], text=True, timeout=25)
+    group = json.loads(upload)["id"]
+    parent = f"/process-groups/{group}"
+    context = api.call("/parameter-contexts", entity({"name": name + " synthetic settings", "parameters": [
+        {"parameter": {"name": key, "value": value or None, "sensitive": False}} for key, value in params.items()]}))["id"]
+    configure(api, parent, parameterContext={"id": context})
+    processors = api.call(parent + "/processors")["processors"]
+    services = api.call(f"/flow/process-groups/{group}/controller-services?includeAncestorGroups=false")["controllerServices"]
+    assert len(processors) == len(template["processors"])
+    assert all(item["component"]["state"] == ("DISABLED" if item["component"]["name"] == "Genuine WebSocket" else "STOPPED")
+               for item in processors)
+    assert len(services) == 2 and all(item["component"]["state"] == "DISABLED" for item in services)
+
+    def imported_ids(entries, originals, endpoint):
+        imported = {item["component"]["name"]: item["id"] for item in entries}
+        return {key: imported[api.call(f"/{endpoint}/{pid}")["component"]["name"]] for key, pid in originals.items()}
+
+    proc_ids = imported_ids(processors, template["processors"], "processors")
+    service_ids = imported_ids(services, template["services"], "controller-services")
+    hold = api.call(parent + "/output-ports")["outputPorts"][0]["id"]
+    proc_keys = {pid: key for key, pid in (proc_ids | {"hold": hold}).items()}
+    links = {}
+    for item in api.call(parent + "/connections")["connections"]:
+        link = item["component"]
+        key = f"{proc_keys[link['source']['id']]}:{proc_keys[link['destination']['id']]}"
+        links[key] = item["id"]
+    assert links.keys() == template["connections"].keys()
+    print(f"PASS actual stopped sanitized export/import: {len(proc_ids)} processors, {len(links)} connections, "
+          "2 disabled Jetty services and disabled genuine source.", flush=True)
+    return {"group": group, "processors": proc_ids, "services": service_ids, "connections": links, "hold": hold}
+
+
+async def verify_capture(args, api, params, stage, run):
+    capture_dir = stage / "capture"
+    capture_dir.mkdir(mode=0o700)
+    replay = FIXTURE["replay_file_reference"]
+    sent = False
+
+    async def frames(socket):
+        nonlocal sent
+        if not sent:
+            sent = True
+            for index, line in enumerate(replay["physical_lines"]):
+                if index:
+                    await asyncio.sleep(0.4)
+                event = json.loads(line)
+                event.update(did="synthetic-test-only", handle="synthetic-test-only")
+                event["commit"]["rkey"] = "capture-fixture"
+                event["commit"]["record"]["text"] = "synthetic-test-only"
+                await socket.send(json.dumps(event))
+        await socket.wait_closed()
+
+    async with serve(frames, "127.0.0.1", 0) as server:
+        endpoint = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        group = await asyncio.to_thread(build, api, f"BLR WP02 capture {run}", params | {
+            "Synthetic socket": endpoint, "Capture mode": "true", "Capture directory": str(capture_dir)})
+        ids = group["processors"]
+        service = group["services"]["mock"]
+        running = ("prepare", "received", "live_lane", "extract", "disposition", "capture_switch", "language_filter",
+                   "minimize", "merge_capture", "seal_capture", "archive", "manifest", "archive_manifest", "mock")
+        try:
+            set_state(api, "controller-services", service, "ENABLED")
+            wait_until(lambda: api.call(f"/controller-services/{service}")["component"]["state"] == "ENABLED",
+                       "capture Jetty service")
+            for name in running:
+                set_state(api, "processors", ids[name], "RUNNING")
+            manifests = await asyncio.to_thread(wait_until, lambda: list(capture_dir.glob("*.manifest.json")),
+                                                "native capture data and manifest")
+        finally:
+            for name in reversed(running):
+                set_state(api, "processors", ids[name], "STOPPED")
+            set_state(api, "controller-services", service, "DISABLED")
+    assert len(manifests) == 1
+    archive = manifests[0].with_suffix("").with_suffix(".jsonl")
+    sys.path.insert(0, str(args.python_tree / "producer/src"))
+    from replay import read_capture
+    manifest, digest, data = read_capture(archive)
+    assert manifest["provenance"] == "synthetic" and manifest["endpoint"] == endpoint
+    assert manifest["record_count"] == 2 and digest == manifest["sha256"]
+    assert manifest["capture_end_us"] - manifest["capture_start_us"] >= 300_000, manifest
+    assert [json.loads(line) for line in data] == [json.loads(line) for line in replay["physical_lines"]]
+    assert archive.stat().st_mode & 0o777 == manifests[0].stat().st_mode & 0o777 == 0o600
+    print(f"PASS NiFi PutFile capture, WP04 verified I03 manifest, original event times, 2 lines, SHA-256 {digest}.", flush=True)
+    return archive, manifests[0]
+
+
 async def main(args):
     run = "wp02-" + uuid4().hex[:10]
     stage = args.nifi_runtime / "fixtures" / run
@@ -124,7 +222,8 @@ async def main(args):
         assert wait_until(lambda: latest(topic) == (0, 0), "new topic")
 
     events = [json.dumps(provider(case["identity"], case["langs"], case["operation"])) for case in VECTORS["attempts"]]
-    events += [b"\xff", '{"kind":"commit","kind":"commit"}']
+    events += [b"\xff", '{"kind":"commit","kind":"commit"}', '{"kind":"identity","time_us":[]}',
+               '{"kind":"commit","commit":{"collection":"app.bsky.feed.post","operation":"create"},"time_us":"bad"}']
     continue_a = asyncio.Event()
     a_done = asyncio.Event()
     sent_a = False
@@ -137,7 +236,8 @@ async def main(args):
             for frame in events:
                 await socket.send(frame)
             await continue_a.wait()
-            await socket.send(json.dumps(provider("marker", ["fr"], timestamp=later)))
+            await socket.send(json.dumps(provider("marker", ["FR-ca", " DE ", "JA_JP", "EN", "fr", "???"],
+                                                  timestamp=later)))
             a_done.set()
         await socket.wait_closed()
 
@@ -148,7 +248,6 @@ async def main(args):
 
     api = API(args.api)
     ids = None
-    start_time = time.time_ns() // 1000
     print(f"WP02_RUN={run}", flush=True)
     async with serve(a_socket, "127.0.0.1", 0) as server:
         url = f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}"
@@ -159,8 +258,9 @@ async def main(args):
                              "Replay manifest": str(stage / "session.manifest.json"),
                              "Script directory": str(ROOT / "nifi/flows"), "Jackson directory": str(jar_dir),
                              "HMAC file": str(key), "Fixed live fixture clock": str(FIXTURE["reference_clock_us"]),
-                             "Cache profile": run}
-        ids = await asyncio.to_thread(build, api, f"BLR WP02 Backup {run}", params)
+                             "Cache profile": run, "Capture directory": str(stage)}
+        ids = await asyncio.to_thread(import_for_test, api, f"BLR WP02 Backup {run}", params,
+                                      args.export or stage / "sanitized-flow.json")
         print(f"Isolated NiFi group {ids['group']}, {len(ids['processors'])} processors.", flush=True)
         (stage / "ids.json").write_text(json.dumps(ids))
         before = counters(api)
@@ -190,20 +290,18 @@ async def main(args):
             await asyncio.wait_for(a_done.wait(), timeout=5)
             await offset(topics["a"], 5)
             expected_a = expected + [manual_wire, {"schema_version": 1, "event_time_us": later,
-                                                   "languages": ["fr"], "source_mode": "live"}]
+                                                   "languages": ["fr", "de", "ja"], "source_mode": "live"}]
             await asyncio.to_thread(exact_messages, topics["a"], expected_a, console=True)
             await asyncio.to_thread(wait_until, lambda: not list(manual.glob("*.json")) and
                                     not list((manual.parent / "pending").glob("*.json")), "manual ACK cleanup")
             cut_a = counters(api) - before
-            assert all(cut_a[key] == value for key, value in {"received": 10, "invalid": 2, "filtered": 2,
+            assert all(cut_a[key] == value for key, value in {"received": 12, "invalid": 3, "filtered": 3,
                                                                "duplicate": 1, "admitted": 5, "acknowledged": 5}.items()), cut_a
             print(f"PASS Mode A Kafka [0,5), manual plus subsequent socket event; counters {dict(cut_a)}.", flush=True)
 
-            data = ("\n".join(FIXTURE["replay_file_reference"]["physical_lines"]) + "\n{\n").encode()
-            sys.path.insert(0, str(args.python_tree / "producer/src"))
-            from replay import new_manifest, save_capture
-            archive = stage / "session.jsonl"
-            save_capture(archive, data, new_manifest("session", url, start_time - 1_000_000, start_time, 3, data))
+            set_state(api, "processors", ids["processors"]["mock"], "STOPPED")
+            archive, manifest = await verify_capture(args, api, params, stage, run)
+            shutil.copyfile(manifest, stage / "session.manifest.json")
             shutil.copyfile(archive, replay_inbox / "session.jsonl")
             set_state(api, "processors", ids["processors"]["replay"], "RUNNING")
             await offset(topics["replay"], 2)
@@ -214,6 +312,18 @@ async def main(args):
                                     "same capture coordinate deduplication")
             assert latest(topics["replay"]) == (0, 2)
             print("PASS replay [0,2): manifest, two distinct line coordinates, replay retry suppressed.", flush=True)
+            from replay import new_manifest, save_capture
+            malformed = b"{\n"
+            bad_archive = stage / "malformed.jsonl"
+            now = time.time_ns() // 1000
+            save_capture(bad_archive, malformed, new_manifest("malformed", url, now - 1_000_000, now, 1, malformed))
+            invalid_before = counters(api)["invalid"]
+            shutil.copyfile(stage / "malformed.manifest.json", stage / "session.manifest.json")
+            shutil.copyfile(bad_archive, replay_inbox / "malformed.jsonl")
+            await asyncio.to_thread(wait_until, lambda: counters(api)["invalid"] == invalid_before + 1,
+                                    "verified manifest with malformed line")
+            assert latest(topics["replay"]) == (0, 2)
+            print("PASS malformed I03 line classified invalid without a new Kafka offset.", flush=True)
         finally:
             continue_a.set()
             for name, pid in ids["processors"].items():
@@ -234,11 +344,12 @@ async def main(args):
                 proc.send_signal(signal.SIGTERM)
             out, stderr = await asyncio.wait_for(proc.communicate(), 15)
             assert proc.returncode == 0, stderr.decode()
-        assert json.loads(out.decode().splitlines()[-1])["counts"]["acknowledged"] == 3
+        cut_b = json.loads(out.decode().splitlines()[-1])["counts"]
+        assert all(cut_b.get(key) == value for key, value in {"received": 10, "invalid": 3, "filtered": 3,
+                                                              "duplicate": 1, "admitted": 3, "acknowledged": 3}.items()), cut_b
     exact_messages(topics["b"], expected, console=True)
-    print("PASS A/B normalized parity: A [0,3) and B [0,3) equal the shared wire oracle. A subsequently delivered two mixed probes.", flush=True)
-    if args.export:
-        export(api, ids["group"], args.export)
+    print("PASS A/B normalized parity: A [0,3) and B [0,3) equal the shared wire oracle. "
+          "Both classified 3 invalid, 3 filtered, 1 duplicate and 3 acknowledged fixture events.", flush=True)
     print(json.dumps({"run": run, "topics": topics, "group": ids["group"], "fixture_reference_us": time.time_ns() // 1000}), flush=True)
 
 

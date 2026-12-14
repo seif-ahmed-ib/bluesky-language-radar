@@ -4,19 +4,23 @@ This is Seif's contingency implementation. The original Mode A branch stays with
 
 ```mermaid
 flowchart LR
-    W[ConnectWebSocket and Jetty client] --> U[UpdateAttribute: live lane]
-    M[GetFile: manual ready] --> A[UpdateAttribute: manual lane]
-    R[GetFile: replay copy] --> S[Verify manifest and split]
+    W[ConnectWebSocket and Jetty client] --> U[Set live lane]
+    M[GetFile manual ready] --> A[Set manual lane]
+    R[GetFile replay copy] --> S[Verify manifest and split]
     S --> C[ControlRate]
-    U --> N[Validate and normalize C01]
+    U --> N[Strict parse and typed fields]
     A --> N
     C --> N
-    N --> T[Count and RouteOnAttribute]
-    T -->|valid| D[Bounded private duplicate gate]
+    N --> J[EvaluateJsonPath extracts routing fields and tags]
+    J --> T[RouteOnAttribute checks eligibility and tags]
+    T -->|publish| L[UpdateAttribute normalizes primary codes]
+    L --> F[Distinct tags, cap and private HMAC]
+    F --> D[Provisional synthetic duplicate cache]
+    T -->|capture| Q[Minimize, merge and seal I03]
+    Q --> I[PutFile writes data, then manifest]
     T -->|invalid or filtered| X[Count and release terminal claim]
     D -->|duplicate| X
-    D -->|admitted| J[EvaluateJsonPath: safe normalized fields]
-    J --> K[UpdateAttribute: topic and metadata cleanup]
+    D -->|admitted| K[Select topic and strip routing attributes]
     K --> P[PublishKafka 2.6]
     P -->|broker acknowledged| X
     P -->|publish failure| B[RetryFlowFile]
@@ -38,7 +42,7 @@ Sign in to the existing [local NiFi UI](https://localhost:8443/nifi/) with Seif'
 
 | Parameter | Configuration |
 |---|---|
-| Kafka brokers, Normal topic, Replay topic | `localhost:9092`; explicitly create separate single-partition RF1 topics for synthetic tests. For approved deployment use the C02 live and replay topics. |
+| Kafka brokers, Normal topic, Replay topic | Use `localhost:9092` and explicitly create separate single-partition RF1 topics for synthetic tests. Follow C02 topic selection after deployment approval. |
 | Synthetic socket | A local mock at `ws://127.0.0.1:<port>`. Enable the synthetic Jetty service. |
 | Genuine socket | The C03 collection-filtered WSS candidate. Keep the genuine processor disabled and its service stopped until D04/D08 clearance. Verify certificate checks and configure a trusted restricted SSL context before the approved pilot. |
 | Script directory | Absolute path to this checkout's `nifi/flows`, readable by the NiFi runtime user. |
@@ -47,19 +51,35 @@ Sign in to the existing [local NiFi UI](https://localhost:8443/nifi/) with Seif'
 | Manual ready | Active I02 inbox `ready` directory. The sibling `pending` folder is local and private. Use the actual WP04 CLI and ensure no other reader watches that inbox. |
 | Replay inbox and manifest | Stage a closed copy of a private I03 JSONL capture in the replay inbox and point at its existing `.manifest.json`. Keep the verified source artifact outside the watched directory. |
 | Fixed live fixture clock and Allow genuine replay | Use the documented fixture reference in microseconds for a synthetic socket. Leave the clock unset for a real session. Keep genuine replay disabled until D08 approves the artifact and handling. |
-| Cache profile, entries and TTL | Separate profile namespace per test or live lane. Trial defaults are 100 recent identities and 120 seconds. D09 owns production limits. |
+| Cache profile, entries and TTL | Use a separate namespace per synthetic run. Trial defaults are 100 recent identities and 120 seconds. D09 owns production limits. |
+| Capture mode, Capture directory and Allow genuine capture | Use a stopped, separate capture group. Set Capture mode to `true` and use an owner-only `data/fallback` directory on the ignored local path. Start the synthetic source and capture lane only. Keep Allow genuine capture `false` until D04/D08 and Seif approve the source and handling. |
 
 Start the broker before the publisher. Start the counters, routing, scripts, publisher and desired approved adapter. Leave the hold port stopped. Kafka failure retries re-enter the publisher directly and keep the normalized FlowFile. Exhausted and uncertain work remain on visible hold connections. Stop inputs first, observe the queue and acknowledgement cut, then stop processors and services. Existing state is operator-managed. Do not drop queues or format Kafka as recovery.
 
 ## Processing and evidence
 
-`ingress.groovy` enforces lexical JSON and UTF-8, C06 routing precedence, timestamps, normalized language caps, the approved private HMAC, manual claims, and immutable I03 line coordinates. Standard JSONPath reads safe fields after strict validation; NiFi's stock JSONPath cannot enforce duplicate keys or lexical integers. `deduplicate.groovy` is a bounded JVM-local cache. NiFi's bundled network cache server offers a port but no bind-address setting. The backup therefore uses no cache listener. A detection result records admission, while only Kafka's success relationship records acknowledgement. Scripts run with the bundled Groovy engine and the existing NiFi/JDK libraries.
+`EvaluateJsonPath` extracts kind, collection, operation and the vetted tag array. The first `RouteOnAttribute` implements eligibility and preserves precedence for recognized out-of-scope events. The second filters empty arrays and selects the publish or capture lane. `UpdateAttribute` lowercases ASCII tags, converts underscores to hyphens and strips subtags. Groovy handles strict UTF-8, duplicate JSON keys, typed and lexical integer validation, safe token vetting, distinct first-seen order and the cap of three. It also handles private HMAC and filesystem operations. Scripts use the bundled Groovy engine, NiFi's Jackson libraries and the JDK.
 
-Manual GetFile keeps the ready file until the script claims it using a same-filesystem link and removal of the ready name. Terminal validation or duplicate outcomes and successful Kafka acknowledgements release the claim. Ambiguous/manual I/O outcomes retain local pending work. For replay, GetFile removes only the staged copy. The script verifies SHA-256 and physical line count against the sidecar, numbers each line first, then ControlRate paces them. One staged capture is capped at 1,000 lines and 16 MiB. Original event time is preserved. Distinct physical lines can carry identical values.
+The installed NiFi 1.28.1 bundled DistributedMapCacheServer has no bind-address property. An isolated loopback-only WSL network namespace measured its listener on `0.0.0.0:14557`. This blocks the C03 DetectDuplicate configuration under the existing runtime boundary. The provisional `deduplicate.groovy` cache is synthetic-only. Any production alternative needs explicit owner approval and academic clarification. The cache clears on process restart. Kafka success and cache admission are separate events.
+
+Manual GetFile retains the ready file until the script creates a same-filesystem pending link, verifies it refers to the same file and compares its bytes to the queued FlowFile. Only a matching claim permits removal of the ready name. Terminal validation or duplicate outcomes and successful Kafka acknowledgements release the claim. I/O ambiguity or unequal bytes go to the private hold.
+
+### Manual claim reconciliation
+
+1. Stop that lane's input and publisher. Preserve the ready and pending names, private provenance, queues and Kafka offset interval.
+2. If only ready exists and no work was admitted, resume GetFile. If both names exist, compare the inode and bytes and inspect the processor and hold queues. A retained pending claim suppresses the ready name, including after restart.
+3. If pending exists with no corresponding FlowFile, reconcile it against I02 intake evidence, the NiFi provenance and the exact Kafka acknowledgement cut. A four-field Kafka value carries no submission ID. Matching tags and time alone cannot establish admission or acknowledgement.
+4. Resume an already admitted retry from its queue without reinserting it into deduplication. If the successful acknowledgement is queued for cleanup, resume cleanup only. Leave ambiguous work on hold. An owner may restore the original ready submission only after establishing it was never admitted or published.
+
+### Capture and replay
+
+The capture lane only accepts eligible source records with vetted language candidates. It writes their original event times and the I03 allowlist. `MergeContent` closes a bounded JSONL batch. Groovy computes the physical line count and SHA-256, then the two `PutFile` processors write the data and write its manifest last, with mode 0600 and conflict handling set to fail. Treat the pair as closed once its manifest exists. A data-only artifact means capture was interrupted and requires reconciliation. Use a private directory that exists before capture starts. Keep the manual and replay readers stopped in a capture-only group.
+
+For replay, GetFile removes only the staged copy. Groovy verifies SHA-256 and the physical line count, numbers each line, then `ControlRate` paces it. A capture is capped at 1,000 lines and 16 MiB. Original times are preserved. Identical values on different physical lines have distinct replay identities.
 
 The broker value has only `schema_version`, `event_time_us`, `languages` and `source_mode`. No key or headers are assigned. Counters separate received, invalid, filtered, duplicate, admitted, acknowledged, pending and exhausted work. NiFi's repositories can retain raw pre-normalization content and private attributes. Genuine deployment requires a separate D08 provenance/access review. Cache insertion, NiFi commit, Kafka acknowledgement and manual claim cleanup are separate operations. The cache is cleared on an instance restart, and a Kafka retry can have an ambiguous outcome.
 
-The opt-in `verify_mode_a.py` driver targets a separate loopback-only disposable NiFi instance, a ready local Kafka broker and the verified detached WP04 checkout. It creates fresh synthetic topics and a uniquely named backup group. It never relies on the original secure canvas. The installed original process group and credentials are unchanged.
+The opt-in `verify_mode_a.py` driver targets a separate loopback-only disposable NiFi instance, a ready local Kafka broker and the verified detached WP04 checkout. It creates fresh synthetic topics, imports the sanitized export into a stopped group, applies isolated parameters and exercises the imported group. It also checks a native synthetic capture with WP04's replay reader.
 
 ```bash
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64

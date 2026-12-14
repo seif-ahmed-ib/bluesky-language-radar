@@ -1,4 +1,4 @@
-"""Exercise one preserved NiFi retry and one exhausted retry on a prior synthetic run."""
+"""Exercise manual claim recovery and bounded retries on a prior synthetic run."""
 
 import argparse
 from contextlib import contextmanager
@@ -88,7 +88,7 @@ def run(args):
 
         with broker(args.kafka_tree):
             assert wait_until(lambda: latest(topic) == (0, 5), "old Kafka offset cut after restart")
-            change(["publish", "retry", "acknowledged", "cleanup", "adapter_failure"], "RUNNING")
+            change(["publish", "retry", "acknowledged", "adapter_failure"], "RUNNING")
             wait_until(lambda: latest(topic) == (0, 6), "recovered Kafka acknowledgement")
             with consumer() as reader:
                 reader.assign([TopicPartition(topic, 0, 5)])
@@ -96,12 +96,24 @@ def run(args):
                 assert item and not item.error() and item.offset() == 5 and item.key() is None and not item.headers()
                 assert json.loads(item.value()) == {"schema_version": 1, "event_time_us": timestamp,
                                                     "languages": ["de"], "source_mode": "manual"}
-            wait_until(lambda: not list(pending.glob("*.json")), "ACK releases claim")
-            print("PASS broker outage recovery, exact resumed Kafka cut [5,6), claim released after ACK.", flush=True)
+            ack_queue = queues["acknowledged:cleanup"]
+            wait_until(lambda: queue_count(api, ack_queue) == 1, "ACK-before-cleanup queue")
+            assert len(list(pending.glob("*.json"))) == 1
+            print("PASS pre-ACK broker outage recovered the exact Kafka cut [5,6).", flush=True)
+            change(names, "STOPPED")
+            nifi_service(args.nifi_runtime, "stop")
+            nifi_service(args.nifi_runtime, "start")
+            wait_until(restored, "NiFi restart after ACK before cleanup", 90)
+            assert queue_count(api, ack_queue) == 1
+            assert len(list(pending.glob("*.json"))) == 1 and latest(topic) == (0, 6)
+            change(["cleanup"], "RUNNING")
+            wait_until(lambda: not list(pending.glob("*.json")), "post-restart ACK releases claim")
+            assert latest(topic) == (0, 6)
+            print("PASS ACK-before-cleanup claim and queue survived a NiFi restart, then cleaned up without republishing.",
+                  flush=True)
 
         before = flow_input(api, procs["retry"])
-        change([name for name in names if name not in ["publish", "retry", "acknowledged", "cleanup", "adapter_failure"]],
-               "RUNNING")
+        change(names, "RUNNING")
         submit(args.python_tree, args.run, "it")
         wait_until(lambda: queue_count(api, queues["publish_failed:hold"]) == 1, "bounded exhausted item", 40)
         attempts = flow_input(api, procs["retry"]) - before
