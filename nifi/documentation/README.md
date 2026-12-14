@@ -1,6 +1,6 @@
-# WP02 Mode A backup
+# WP02 Mode A operation
 
-This is Seif's contingency implementation. The original Mode A branch stays with Mohamed. The backup uses NiFi 1.28.1 on the existing Java 11 runtime and the [shared contracts](../../docs/integration/C02_C06_CONTRACTS.md). The [course requirement mapping](../../docs/requirements/TRACEABILITY_MATRIX.md) controls the academic demonstrations.
+This is the merged Mode A flow, shipped as `nifi/flows/mode-a-backup.json`. It uses NiFi 1.28.1 on the existing Java 11 runtime and the [shared contracts](../../docs/integration/C02_C06_CONTRACTS.md). The [course requirement mapping](../../docs/requirements/TRACEABILITY_MATRIX.md) controls the academic demonstrations.
 
 ```mermaid
 flowchart LR
@@ -31,35 +31,36 @@ flowchart LR
 
 ## Import and configure
 
-From repository root in Windows CMD, enter WSL with `wsl.exe -d Ubuntu-24.04 -u seif`. Before starting NiFi with this group, verify the dedicated guest rules described below. Start the installed secure NiFi instance from a dedicated Bash terminal:
+Work in Ubuntu WSL Bash from the repository root. Check the [cache preflight](#cache-network-guard-and-mutual-tls) before starting the group. For a manual synthetic check, use your own secure NiFi installation in a dedicated terminal. Set `NIFI_HOME` and Java 11 to your actual installation paths.
 
 ```bash
+export NIFI_HOME="$HOME/blr-runtime/tools/nifi-1.28.1"
 export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
-"$HOME/blr-runtime/tools/nifi-1.28.1/bin/nifi.sh" run
+"$NIFI_HOME/bin/nifi.sh" run
 ```
 
-Sign in to the existing [local NiFi UI](https://localhost:8443/nifi/) with Seif's configured credentials. Drag a Process Group to an open area of the root canvas, choose the upload option, and select `nifi/flows/mode-a-backup.json`. Keep the imported group stopped while configuring it. `build_flow.py` can also create a stopped group using the local API. On HTTPS the script uses the existing trust and a short-lived `NIFI_ACCESS_TOKEN` only when supplied in the environment. It never requests or prints a password.
+Open the local HTTPS NiFi UI (commonly [https://localhost:8443/nifi/](https://localhost:8443/nifi/)) and sign in with credentials for your own installation. Drag a Process Group onto the root canvas and upload `nifi/flows/mode-a-backup.json`. Keep it stopped while setting the group's own parameter context. Use a fresh test topic, cache namespace and I02 inbox. The [repeatable synthetic check](#repeatable-synthetic-check) supplies a loopback fixture server and API-driven setup if you want automated verification.
 
 | Parameter | Configuration |
 |---|---|
 | Kafka brokers, Normal topic, Replay topic | Use `localhost:9092` and explicitly create separate single-partition RF1 topics for synthetic tests. Follow C02 topic selection after deployment approval. |
 | Synthetic socket | A local mock at `ws://127.0.0.1:<port>`. Enable the synthetic Jetty service. |
-| Genuine socket | The C03 collection-filtered WSS candidate. Keep the genuine processor disabled and its service stopped until D04/D08 clearance. Verify certificate checks and configure a trusted restricted SSL context before the approved pilot. |
+| Genuine socket | Leave the genuine WebSocket processor and its Jetty client service disabled. D04/D08 govern the endpoint and trusted TLS configuration for the approved pilot. |
 | Script directory | Absolute path to this checkout's `nifi/flows`, readable by the NiFi runtime user. |
-| Jackson directory | Installed NiFi 1.28.1 `work/nar/extensions/nifi-kafka-2-6-nar-1.28.1.nar-unpacked/NAR-INF/bundled-dependencies`. The script uses NiFi's existing Jackson JARs. |
+| Jackson directory | Under the running NiFi 1.28.1 installation, use `work/nar/extensions/nifi-kafka-2-6-nar-1.28.1.nar-unpacked/NAR-INF/bundled-dependencies`. The script uses NiFi's existing Jackson JARs. |
 | HMAC file | Regular owner-only file with exactly 32 bytes on the Linux filesystem, outside Git. Use a synthetic key for tests. |
-| Manual ready | Active I02 inbox `ready` directory. The sibling `pending` folder is local and private. Use the actual WP04 CLI and ensure no other reader watches that inbox. |
+| Manual ready | Absolute I02 directory such as `<checkout>/runtime/inbox/<run-id>/ready` for tests. Create it before starting GetFile and use the same run ID in the manual CLI. The sibling `pending` folder is local and private. Use the actual WP04 CLI and ensure no other reader watches that inbox. |
 | Replay inbox and manifest | Stage a closed copy of a private I03 JSONL capture in the replay inbox and point at its existing `.manifest.json`. Keep the verified source artifact outside the watched directory. |
-| Fixed live fixture clock and Allow genuine replay | Use the documented fixture reference in microseconds for a synthetic socket. Leave the clock unset for a real session. Keep genuine replay disabled until D08 approves the artifact and handling. |
+| Fixed live fixture clock and Allow genuine replay | Use the documented fixture reference in microseconds for a synthetic socket. Keep `Allow genuine replay` false until D08 approves the artifact and handling. |
 | Cache profile, entries and TTL | Use a separate namespace per synthetic run. Trial defaults are 100 recent identities and 120 seconds. D09 owns production limits. |
 | Cache server/client keystore, truststore and store password | Four private PKCS#12 files. Each truststore contains only the other side's certificate. Set each role's password as a sensitive NiFi parameter. Default-export passwords are empty. |
 | Capture mode, Capture directory and Allow genuine capture | Use a stopped, separate capture group. Set Capture mode to `true` and use an owner-only `data/fallback` directory on the ignored local path. Start the synthetic source and capture lane only. Keep Allow genuine capture `false` until D04/D08 and Seif approve the source and handling. |
 
-Start the broker before the publisher. Start the counters, routing, scripts, publisher and desired approved adapter. Leave the hold port stopped. Kafka failure retries re-enter the publisher directly and keep the normalized FlowFile. Exhausted and uncertain work remain on visible hold connections. Stop inputs first, observe the queue and acknowledgement cut, then stop processors and services. Existing state is operator-managed. Do not drop queues or format Kafka as recovery.
+Start the broker before the publisher. Enable the verified cache services, then the synthetic Jetty service when you have a running loopback fixture. Start downstream counters, routing, scripts and the publisher before Mock WebSocket or Manual GetFile. Keep the replay and capture lanes stopped unless testing them. Keep the hold port stopped. Kafka failure retries re-enter the publisher with the already-normalized FlowFile. Exhausted and uncertain work remain on visible hold connections. Stop inputs first, observe the queue and acknowledgement cut, then stop processors and services. Preserve queues and storage for reconciliation.
 
 ### Cache network guard and mutual TLS
 
-NiFi 1.28.1 binds the bundled cache server to a wildcard. The approved Ubuntu WSL guard restores only TCP 14559 rules, including destination checks for the guest's own Ethernet address. Keep the default Ubuntu `nftables.service` inactive. The dedicated rule file at `/etc/blr-nifi-cache-guard.nft` contains:
+NiFi 1.28.1 binds the bundled cache server to a wildcard. Before enabling it, verify the approved dedicated Ubuntu WSL guard. The guard must drop TCP 14559 on non-loopback interfaces and for destinations outside IPv4 `127.0.0.1` and IPv6 `::1`, including the guest's own Ethernet address. The approved setup uses the dedicated service below with the generic Ubuntu `nftables.service` inactive. If it is missing, keep Mode A stopped and arrange provisioning with the environment owner. Use these definitions to compare the installed guard.
 
 ```nft
 destroy table inet blr_nifi_cache_guard
@@ -73,7 +74,7 @@ table inet blr_nifi_cache_guard {
 }
 ```
 
-The dedicated `/etc/systemd/system/blr-nifi-cache-guard.service` restores the table on Ubuntu startup:
+The dedicated `/etc/systemd/system/blr-nifi-cache-guard.service` restores the table on Ubuntu startup.
 
 ```ini
 [Unit]
@@ -92,23 +93,19 @@ ExecStart=/usr/sbin/nft -f /etc/blr-nifi-cache-guard.nft
 WantedBy=multi-user.target
 ```
 
-On the approved Ubuntu environment, place those two files at the paths above and load the guard:
+The rule definition belongs at `/etc/blr-nifi-cache-guard.nft`. Provisioning or changes belong to the approved environment setup.
+
+Check the service and loaded rules before starting the group or re-enabling the cache after a restart. These commands only inspect state. Leave the server disabled if the dedicated service is inactive or disabled, the generic service is active, the table differs, or another server is already listening on TCP 14559.
 
 ```bash
-sudo apt-get install --no-install-recommends nftables=1.0.9-1ubuntu0.2
-sudo nft --check --file /etc/blr-nifi-cache-guard.nft
-sudo systemctl daemon-reload
-sudo systemctl enable --now blr-nifi-cache-guard.service
-```
-
-Check both commands below before starting the group or re-enabling the cache after a restart. Leave the server disabled if either check fails or the loaded table differs.
-
-```bash
-systemctl is-active --quiet blr-nifi-cache-guard.service
+systemctl is-enabled blr-nifi-cache-guard.service
+systemctl is-active blr-nifi-cache-guard.service
+systemctl is-active nftables.service
 sudo nft list table inet blr_nifi_cache_guard
+ss -ltn 'sport = :14559'
 ```
 
-Use dedicated server and client certificates with the appropriate server/client authentication usage. The client connects to `127.0.0.1`, which must be an IP SAN on the server certificate. Store keys and passwords outside Git with owner-only access. Once the guard and TLS settings are verified, enable the two restricted TLS contexts, then the cache server, then the cache client. Enable only one cache server on TCP 14559 at a time. Disable the client, server, then TLS contexts on controlled shutdown. To roll back the Linux table, stop the cache first, disable the dedicated service, and use `sudo nft destroy table inet blr_nifi_cache_guard`.
+Use dedicated server and client certificates with the appropriate server/client authentication usage. The client connects to `127.0.0.1`, which must be an IP SAN on the server certificate. Store keys and passwords outside Git with owner-only access. Once the guard and TLS settings are verified, enable the two restricted TLS contexts, then the cache server, then the cache client. Enable only one cache server on TCP 14559 at a time. Disable the client, server, then TLS contexts on controlled shutdown.
 
 ## Processing and evidence
 
@@ -133,40 +130,47 @@ For replay, GetFile removes only the staged copy. Groovy verifies SHA-256 and th
 
 The broker value has only `schema_version`, `event_time_us`, `languages` and `source_mode`. No key or headers are assigned. Counters separate received, invalid, filtered, duplicate, admitted, acknowledged, pending and exhausted work. NiFi's repositories can retain raw pre-normalization content and private attributes. Genuine deployment requires a separate D08 provenance/access review. Cache insertion, NiFi commit, Kafka acknowledgement and manual claim cleanup are separate operations. The cache is cleared on an instance restart, and a Kafka retry can have an ambiguous outcome.
 
-The opt-in `verify_mode_a.py` driver targets a separate loopback-only disposable NiFi instance, a ready local Kafka broker and the verified detached WP04 checkout. It creates fresh synthetic topics, imports the sanitized export into a stopped group, applies isolated parameters and exercises the imported group. It also checks a native synthetic capture with WP04's replay reader.
+## Repeatable synthetic check
+
+Use a separate NiFi 1.28.1 runtime with fresh repositories, a blank flow and an HTTP API bound to `127.0.0.1:18082` inside WSL. The API driver assumes that disposable loopback endpoint. Keep the secure daily-use instance and its configuration separate. In the disposable instance's own `conf/nifi.properties`, set `nifi.web.http.host=127.0.0.1` and `nifi.web.http.port=18082`, leave `nifi.web.https.host` and `nifi.web.https.port` empty, and set `nifi.remote.input.secure=false` there for HTTP fixture use. Use a local sensitive-properties key for this instance. Keep the instance private to the test WSL environment. Confirm the listener from WSL with `ss -ltn 'sport = :18082'`. Run it in a dedicated terminal as shown above with Java 11 and `NIFI_HOME` pointing to that instance.
+
+The verifier expects Kafka CLI binaries and NiFi's unpacked Jackson dependencies at the standard paths beneath `~/blr-runtime/tools/kafka_2.13-4.2.2` and `~/blr-runtime/tools/nifi-1.28.1`. For a fresh machine, the disposable instance can use that standard NiFi path so its first startup unpacks the NAR there. If the standard path already holds a secure installation, keep it separate and use that same-version installation's already-unpacked Jackson dependencies. With custom tool paths, you can instead import the checked-in flow manually and set the matching path parameters. The API scripts also require `curl`.
+
+Prepare a private synthetic PKCS#12 server keystore, client keystore and one truststore for each role. Each truststore holds only the certificate of the other role. You can use Java `keytool` to generate two self-signed test key pairs with `-genkeypair -storetype PKCS12 -keyalg RSA -keysize 2048`. Use `-ext SAN=ip:127.0.0.1 -ext EKU=serverAuth` on the server and `-ext EKU=clientAuth` on the client. Export each public certificate with `-exportcert -rfc` and import it into the opposite truststore with `-importcert -storetype PKCS12`. Set the same owner-chosen store password for each role's keystore and truststore, using prompts. Put the stores in an owner-only WSL directory and restrict files to mode 0600. Keep the test certificates separate from the NiFi UI certificate.
+
+Use a private mode-0600 JSON object for the API driver, with these exact string keys. Set the four file values to your absolute WSL paths and the two password values to the matching local role passwords. Keep the file outside the checkout.
+
+- `Cache server keystore`, `Cache server truststore`, `Cache server store password`
+- `Cache client keystore`, `Cache client truststore`, `Cache client store password`
+
+Verify the [guest guard](#cache-network-guard-and-mutual-tls) and the certificate pairing. Start the isolated NiFi instance and the prepared test broker. In the verifier terminal, use Java 21 for the Kafka CLI and your Python venv.
 
 ```bash
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-/home/seif/blr-runtime/venv/bin/python nifi/documentation/verify_mode_a.py \
+NIFI_TEST_HOME="$HOME/blr-runtime/tools/nifi-1.28.1"
+CACHE_PARAMETERS="$HOME/blr-runtime/private/synthetic-cache-parameters.json"
+"$BLR_PY" nifi/documentation/verify_mode_a.py \
   --api http://127.0.0.1:18082/nifi-api \
-  --nifi-runtime "$HOME/blr-runtime/wp02-nifi-backup-runtime" \
-  --cache-parameters "$HOME/blr-runtime/private/synthetic-cache-parameters.json" \
-  --python-tree /mnt/c/Users/Seif/.codex/worktrees/blr-wp05-python/bluesky-language-radar
+  --nifi-runtime "$NIFI_TEST_HOME" --cache-parameters "$CACHE_PARAMETERS" \
+  --python-tree "$PWD"
 ```
 
-For F02 alone, use `verify_f02.py` with a disposable loopback NiFi API, the two detached checkouts, a private stage directory and private TLS parameter JSON. The JSON contains the six cache keystore, truststore and password parameters named in `nifi/flows/build_flow.py`. Restrict it to mode 0600 and use synthetic certs. The tool creates fresh Kafka test topics and reconciles exact Kafka offset intervals. Use a temporary export path unless intentionally regenerating the sanitized repository export.
+Set `NIFI_TEST_HOME` to your disposable instance. The driver generates and imports a sanitized flow defined by the tracked builder, fills in a dedicated context and stages a synthetic HMAC key. It starts its own loopback fixtures. Expect three matching C01 records in A and B at `[0,3)`, two extra A records (a manual submission and a socket marker) for `[0,5)`, and two replay records at `[0,2)`. The output also records backpressure and replay retry suppression. The merged WP06 baseline exercised the checked-in export directly. To inspect the tracked export yourself, follow the manual import steps above.
+
+Use the run ID and `fixture_reference_us` printed by the driver to check the two ingest topics in Spark. In [the Spark launch](../../spark/README.md#profiles-and-launch) set `RUN_ID` to `a-<printed-run-id>` and then to `b-<printed-run-id>` in separate launches. Set `REFERENCE_US` to the printed clock for both. Use `--available-now`. Expect progress through end offset 5 in A and 3 in B. In the clean fixture's 00:00–00:01 UTC window on 2026-12-09, expect three posts and two contributions each for `ar` and `en`. A also has a later fixture window and a manual submission window.
+
+### Optional isolated fault checks
+
+Run `verify_f02.py` only with an isolated API and a test broker which the launcher can stop and start. Pass the current checkout as both legacy tree arguments and keep its generated export outside Git. Start with that broker stopped. The test launches and interrupts the broker and cache to exercise recovery.
 
 ```bash
-worktrees=/mnt/c/Users/Seif/.codex/worktrees
+umask 077
 scratch=$(mktemp -d)
-"$HOME/blr-runtime/venv/bin/python" nifi/documentation/verify_f02.py \
-  --cache-parameters "$HOME/blr-runtime/private/synthetic-cache-parameters.json" \
-  --kafka-tree "$worktrees/blr-wp05-kafka/bluesky-language-radar" \
-  --python-tree "$worktrees/blr-wp05-python/bluesky-language-radar" \
+"$BLR_PY" nifi/documentation/verify_f02.py \
+  --cache-parameters "$CACHE_PARAMETERS" --kafka-tree "$PWD" --python-tree "$PWD" \
   --stage "$scratch" --export "$scratch/mode-a-backup.json"
 ```
 
-After a complete Mode A test, stop its broker gracefully and use the printed run ID for the separate outage/restart test. This command restarts only the designated disposable NiFi instance and the existing test broker. It requires the installed runtime to be ready for the first outage and the two reviewed detached checkouts.
-
-```bash
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
-/home/seif/blr-runtime/venv/bin/python nifi/documentation/verify_recovery.py \
-  --run wp02-PASTE_TEST_ID \
-  --nifi-runtime "$HOME/blr-runtime/wp02-nifi-backup-runtime" \
-  --python-tree /mnt/c/Users/Seif/.codex/worktrees/blr-wp05-python/bluesky-language-radar \
-  --kafka-tree /mnt/c/Users/Seif/.codex/worktrees/blr-wp05-kafka/bluesky-language-radar
-```
-
-The outage test leaves one deliberately exhausted FlowFile and one unresolved manual claim in the synthetic group. That evidence stays private and available for reconciliation.
+The separate `verify_recovery.py` driver requires a completed Mode A run with the NiFi runtime at `~/blr-runtime/wp02-nifi-backup-runtime`, API on loopback port 18082, and instance PID/log directories at `run/` and `logs/` under that runtime. Set `NIFI_PID_DIR` and `NIFI_LOG_DIR` accordingly when launching that instance. With that same run and its test broker stopped gracefully before the drill, invoke `"$BLR_PY" nifi/documentation/verify_recovery.py` with `--run <printed-run-id> --nifi-runtime "$NIFI_TEST_HOME" --python-tree "$PWD" --kafka-tree "$PWD"`. It restarts the designated disposable NiFi instance and broker, and leaves deliberately exhausted or unresolved work for private reconciliation. Prefer completing the regular synthetic verification before attempting either fault drill.
 
 [NiFi 1.28 REST API](https://nifi.apache.org/docs/nifi-docs/rest-api/index.html) · [ConnectWebSocket](https://nifi.apache.org/docs/nifi-docs/components/org.apache.nifi/nifi-websocket-processors-nar/1.28.0/org.apache.nifi.processors.websocket.ConnectWebSocket/index.html) · [PublishKafka_2_6](https://nifi.apache.org/docs/nifi-docs/components/org.apache.nifi/nifi-kafka-2-6-nar/1.28.0/org.apache.nifi.processors.kafka.pubsub.PublishKafka_2_6/index.html)

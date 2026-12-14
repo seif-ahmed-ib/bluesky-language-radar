@@ -1,18 +1,24 @@
-# M02 working architecture
+# Merged architecture and working contracts
 
-```text
-Live WSS / genuine replay / manual ready file
-  A: NiFi   → validate/normalize → private DetectDuplicate ─┐
-  B: Python → validate/normalize → private bounded dedup ────┤
-                                                             v
-             Single local Kafka broker / one partition / four-field v1
-                                                             |
-                                                             v
-             Shared Spark validation and window aggregation → console
+```mermaid
+flowchart LR
+    W["WebSocket (loopback for synthetic tests)"] --> A
+    W --> B
+    M["I02 manual ready file"] --> A
+    M --> B
+    R["I03 minimized JSONL replay and manifest"] --> A
+    R --> B
+    A["Mode A · NiFi<br/>Validate, normalize, DetectDuplicate"] --> K
+    B["Mode B · Python<br/>Validate, normalize, bounded dedup"] --> K
+    K["Local Kafka · C01 v1, null key<br/>One partition, replication factor 1"] --> S
+    S["Spark · strict validation<br/>UTC event-time windows and per-post shares"] --> O["Console and local aggregate/progress evidence"]
+    S -.-> C["Local checkpoint · offsets and state"]
 ```
 
-One active live producer and inbox reader. Admitted publish retries remain downstream of the dedup gate. Cache retention and broker acknowledgement are separate. No identity on Kafka, no Spark dedup, and no shared cache service across producers. Genuine live identity and capture depend on D08/D12 approval and runtime evidence. See [file interface](../integration/FILE_INTERFACE.md).
+Mode A uses `ConnectWebSocket` with Jetty, `GetFile` for manual/replay input and `ControlRate` for replay. It validates and normalizes before the standard `DetectDuplicate` processor checks a bounded mutual TLS cache. `PublishKafka_2_6` publishes accepted records. Mode B uses the Python WebSocket client or offline replay reader, polls the same I02 file interface, and uses its own bounded in-process deduplication cache and delivery callbacks. Both keep retry of admitted work downstream of deduplication. Cache admission, Kafka acknowledgement and manual file cleanup are separate events. [NiFi flow guide](../../nifi/documentation/README.md) · [Python operation](../../producer/README.md)
 
-A/B share the live topic and same compatible Spark checkpoint for handover. Replay and tests use isolated profiles. One bounded Complete demo query shows per-post preliminary shares. The same aggregation runs separately in Append to test watermark/late handling. Same-state restart and fresh isolated reset are distinct; offline replay, source disconnect, NiFi handover and broker outage are also distinct.
+There is one active publisher and inbox reader for the live lane. The adapters share the C01 wire contract and live topic. Kafka carries exactly `schema_version`, `event_time_us`, `languages` and `source_mode`. Private identities stay at ingress. Spark has no identity-based deduplication. Synthetic and replay topics, inboxes and checkpoints are isolated from live state. A planned live handover can reuse the running Spark consumer or its compatible checkpoint after draining and stopping the first publisher. The ingress caches are independent and cache loss can allow residual repeats. [C01–C06](../integration/INTEGRATION_CONTRACT.md) · [I02/I03](../integration/FILE_INTERFACE.md)
 
-All-new runtime in Ubuntu WSL2 remains a D01 candidate. Preserve the Windows legacy environment. See [contracts](../integration/INTEGRATION_CONTRACT.md) and [pending D01–D14](../decisions/DECISION_LOG.md).
+The merged Spark application uses a single aggregation per running profile. Complete prints preliminary per-window counts and per-post shares. Append is a separate isolated test for watermark finalization and late data. Resume using identical compatible settings. Use fresh state for a fresh run. [Spark operation](../../spark/README.md)
+
+The tested synthetic environment is Ubuntu WSL2. Independent setup and the formal D01 environment decision remain open. Genuine Jetstream, manual attribution during genuine intake and genuine replay remain gated. [Operator runbook](../team/DEMO_RUNBOOK.md) · [Decision log](../decisions/DECISION_LOG.md)
