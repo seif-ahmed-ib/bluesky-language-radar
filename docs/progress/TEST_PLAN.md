@@ -1,31 +1,31 @@
 # Test plan — preserved IDs with M02 acceptance extensions
-All project tests NOT RUN. The three historical legacy smoke results are not new project test passes. T01–T06 are official checklist mapping. Historical master count 42 core/support + 8 optional remains to reconcile; do not invent IDs.
+This table preserves the original planning baseline and records scoped Phase 1 results where applicable. Earlier synthetic evidence is indexed in the [project status](PROJECT_STATUS.md). T01–T06 map to the official checklist. Historical test-count reconciliation remains open.
 
 | ID | Owner | Action / evidence | Status |
 |---|---|---|---|
-| T01 | N/P | 10-minute real NiFi source; first queue and sanitized provenance, shape/rate/reconnect | NOT RUN |
+| T01 | N/P | 10-minute real NiFi source; first queue and sanitized provenance, shape/rate/reconnect | PARTIAL · Python source observation passed; direct genuine NiFi evidence blocked by G01 |
 | T02 | N/P | Known input; kept/rejected by reason including create-only | NOT RUN |
 | T03 | K/N | Isolated topic; exact NiFi-to-consumer count after drain | NOT RUN |
 | T04 | N/S/L | Genuine minimized NiFi replay; independent expected windows/shares | NOT RUN |
 | T05 | K/N/S | Restart NiFi and Spark same profile/checkpoint; resumed offsets/state | NOT RUN |
 | T06 | N/L | Small queue threshold; stop downstream, start upstream, resume/drain | NOT RUN |
 | T07 | N/K/S | A live end-to-end | NOT RUN |
-| T08 | P/K/S | B live end-to-end | NOT RUN |
-| T09 | P/L | NiFi stopped, B active, Kafka/Spark retained | NOT RUN |
+| T08 | P/K/S | B live end-to-end | PASS · bounded genuine B at `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15` |
+| T09 | P/L | NiFi stopped, B active, Kafka/Spark retained | PARTIAL · genuine B with NiFi off verified; genuine handover open |
 | T10 | N/P/L | Same fixture on isolated topics; semantic parity | NOT RUN |
 | T11 | N/P/S | Strict schema negatives | NOT RUN |
 | T12 | P/N/S | Manual A during live, timed | NOT RUN |
-| T13 | P/S | Manual B during live, timed | NOT RUN |
-| T14 | S/L | Approved expected counts/shares | NOT RUN |
-| T15 | S/N/P | Distinct multi-tag counts | NOT RUN |
+| T13 | P/S | Manual B during live, timed | PASS · both Phase 1 markers matched their Kafka offsets and Spark batches |
+| T14 | S/L | Approved expected counts/shares | PARTIAL · genuine B Complete output matched the bounded-cut oracle |
+| T15 | S/N/P | Distinct multi-tag counts | PARTIAL · genuine B Complete denominator and tag contributions verified |
 | T16 | N/P | Missing/empty/invalid langs | NOT RUN |
 | T17 | N/P/S | Malformed JSON and independent mutants | NOT RUN |
 | T18 | S | Watermark closure/late event | NOT RUN |
 | T19 | N/P/S | Offline genuine replay both paths | NOT RUN |
-| T20 | S/K | Checkpoint resume | NOT RUN |
+| T20 | S/K | Checkpoint resume | PASS · genuine B Spark resumed at 10,865; query identity preserved |
 | T21 | L/N/P | Handover, no dual live, gap log | NOT RUN |
 | T22 | N/P/S | Boundary duplicates documented | NOT RUN |
-| T23 | L/all | Privacy and secrets scan | NOT RUN |
+| T23 | L/all | Privacy and secrets scan | PARTIAL · genuine B cut, aggregate evidence and private access verified; genuine capture/replay and NiFi provenance open |
 | T24 | K | Exact versions and second setup | NOT RUN |
 | T25 | L/all | Legacy and pipeline regression | NOT RUN |
 | S01 | N/P | API disconnect/retry or replay | NOT RUN |
@@ -43,7 +43,7 @@ Each run: UTC, owner, tested SHA, versions, profile/topic, fixture/provenance, s
 - T06: Verify queue growth, backpressure, downstream recovery and controlled drain. Distinguish queued records from possible live-source losses.
 - S04: Proposed 60-minute continuous run. Monitor memory, CPU, Kafka lag, NiFi queues and disk usage. Acceptance thresholds remain pending D09 approval.
 
-All runtime tests remain NOT RUN until actual execution and evidence collection.
+Record a pass only for executed cases with retained evidence at the tested SHA.
 
 ## M02 working acceptance extensions
 
@@ -62,7 +62,7 @@ The six official actions above remain in force. These additional cases use the s
 | T22, T23 | Independent HMAC parity, private lane namespaces, cache hits/expiry/capacity/error, process restart limits, pre-publish crash and admitted retry bypass. Verify no private IDs/secret in Kafka keys, headers, values, logs or evidence. Show residual repeats still count downstream. |
 | T25, S02, S04 | Validate local output/state paths and sanitized evidence (including proposed backup video as approved), separate broker outage, bounded pending and measured cache/queue/memory/lag. |
 
-Record exact steps and installed versions per run. Runtime status for all cases above is NOT RUN.
+Record exact steps and installed versions per run. Use the status table and linked evidence for the executed scope.
 
 ## Explicit boundary acceptance
 
@@ -84,7 +84,7 @@ Use the existing IDs below. Each owner records input/setup, expected and actual 
 
 ## Quality gates A–F
 
-These checks supplement [M00–M14](PROJECT_STATUS.md#execution-overlay-m00m14). All operational evidence is NOT RUN. Gate A remains OPEN. Genuine use remains gated.
+These checks supplement [M00–M14](PROJECT_STATUS.md#execution-overlay-m00m14). Gate A remains open. Gate B has a verified bounded Mode B run; direct genuine Mode A remains blocked. Every future genuine operation requires approval. [Phase 1 evidence](PROJECT_STATUS.md#phase-1--bounded-genuine-mode-b-pilot)
 
 | Gate | Milestones | Acceptance |
 |---|---|---|

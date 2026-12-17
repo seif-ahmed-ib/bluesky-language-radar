@@ -1,8 +1,23 @@
 # Project status
 
+## Phase 1 — Bounded genuine Mode B pilot
+
+On 2026-12-17 the operator used the five Windows CMD/WSL2 windows to run Python → Kafka → Spark → console at tested commit `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15`. The 600-second intake deadline triggered a controlled drain. TLS negotiated 1.3, and Spark reported `local[*]` for both launches.
+
+| Check | Sanitized result |
+|---|---|
+| Producer dispositions | 44,640 received, 20,488 filtered, 1 duplicate, 24,151 acknowledged and zero pending, ambiguous or definite failures. |
+| Kafka and Spark | Partition 0 `[0,24151)` held 24,149 genuine live and two manual records. Spark processed the same cut with zero invalid wire records and final lag zero. The bounded oracle matched 319 language-window rows across ten windows. |
+| Manual input and restart | The first manual contribution was visible in 3.571 seconds and the second in 4.477 seconds. Spark resumed at offset 10,865 with the same query ID and a new run ID. Both markers were attributed to their Kafka offsets and Spark batches. |
+| Cache and shutdown | At 8,000 entries and 120 seconds, 120 samples showed peak recent occupancy of 5,069 and peak pending occupancy of 11. The producer recorded 19,391 expirations and zero capacity evictions. Spark and Kafka shut down cleanly. |
+
+The retained evidence supports the cache, delivery and final-lag results. It contains no continuous RSS, free-memory, free-disk or lag trace, so the telemetry thresholds cannot be independently assessed for the entire run. Kafka retained only C01 on the existing loopback broker with owner-only storage and effective 168-hour delete retention. Private evidence, state and key stay outside Git.
+
+This is a pass for the approved Mode B pilot. Full D09 acceptance, Gate B for both paths, direct genuine Mode A (G01), genuine capture and replay, and TA acceptance are open. The next phase can prepare minimized fallback under D08. Actual capture and each replay require separate approval. [Decisions](../decisions/DECISION_LOG.md#phase-1--bounded-mode-b-pilot-evidence) · [Test gates](TEST_PLAN.md#quality-gates-af)
+
 ## Merged synthetic WP06 evidence — 2026-12-14
 
-At `9cba1f34d7f93d0cc166cf2e2bb9262161fab9bc`, the isolated synthetic WP06 campaign passed both end-to-end paths, Kafka readback parity, concurrent manual attribution, cross-adapter replay, the Append watermark case and selected checkpoint and ingress recovery cases. Genuine source and fallback acceptance remain blocked by D04/D08. Independent setup, the full regression and owner evidence remain open. This entry records runtime evidence without closing any milestone. See the [operator runbook](../team/DEMO_RUNBOOK.md) and [open decisions](../../README.md#genuine-data-and-academic-acceptance).
+At `9cba1f34d7f93d0cc166cf2e2bb9262161fab9bc`, the isolated synthetic WP06 campaign passed both end-to-end paths, Kafka readback parity, concurrent manual attribution, cross-adapter replay, the Append watermark case and selected checkpoint and ingress recovery cases. This entry records the synthetic evidence available at that SHA. [Operator runbook](../team/DEMO_RUNBOOK.md) · [Open decisions](../../README.md#genuine-data-and-academic-acceptance)
 
 ## Initial setup (historical snapshot)
 
@@ -64,13 +79,13 @@ These are projected project risks, not demonstrated code defects. Probability H/
 
 | Risk | Severity / probability | Component · owner · due | Prevention or mitigation | Detection / evidence | Status |
 |---|---|---|---|---|---|
-| Integration failure or disconnected stages | Critical / H | All · L/all · M05–M07/M13 | Thin A/B and complete entrypoints, fix first failing interface | Actual offsets→output, full launch from merged checkout | Synthetic WP06 passed; genuine and independent setup open |
-| Late pilot or source/API interruption | High / H | Source · N/P/L · M04/M06–M07/M12 | Earliest approved pilot; bounded reconnect and approved capture | T01 genuine 10 min, S01, genuine A/B and fallback evidence | NOT RUN, genuine use gated |
-| Identifier exposure | High / M | Ingress/cache/evidence · L/N/P · before genuine use | Private token, minimal local capture, control provenance and retention | D08 approval, T23 export/log/Kafka/provenance checks | Open |
+| Integration failure or disconnected stages | Critical / H | All · L/all · M05–M07/M13 | Thin A/B and complete entrypoints, fix first failing interface | Actual offsets→output, full launch from merged checkout | Synthetic WP06 and bounded genuine B passed; direct genuine A and final merged regression open |
+| Late pilot or source/API interruption | High / H | Source · N/P/L · M04/M06–M07/M12 | Earliest approved pilot; bounded reconnect and approved capture | T01 genuine 10 min, S01, genuine A/B and fallback evidence | Python source observation and single-connection B pilot passed; recovery, A and fallback open |
+| Identifier exposure | High / M | Ingress/cache/evidence · L/N/P · before genuine use | Private token, minimal local capture, control provenance and retention | D08 approval, T23 export/log/Kafka/provenance checks | B cut verified as exact C01; genuine capture, replay and NiFi provenance open |
 | Contract mismatch | High / M | N/P/K/S · L/all · M02–M07 | Shared C01–C06/vectors with affected-owner review | T10/T11 parity and strict validation | Open |
 | Versions or configuration drift | High / H | Stack/config · K/L · M03/M05 | Verify exact builds, compare effective native settings, preserve legacy | T24/S03 evidence and local parity checks | Open |
 | Cache loss or residual duplicates | High / M | Ingress/publish · N/P/L · M06/M07/M12 | Bounded cache, retry downstream of dedup; expose uncertainty | T22 cache/ack failure and controlled cuts | Open |
-| Wrong shares or checkpoint behavior | High / M | Spark/state · S/K/L · M08/M12 | Approved denominator; profile isolation, compatible restart | T14/T15/T18/T20 expected/actual and offsets | Exercised synthetic cases passed; full acceptance open |
-| Missing evidence or demo failure | High / M | Integration/delivery · L/all · M13/M14 | Save sanitized evidence by SHA, rehearse complete launch and fallback | Traceable tests, live five CMD and approved backup | NOT RUN |
+| Wrong shares or checkpoint behavior | High / M | Spark/state · S/K/L · M08/M12 | Approved denominator; profile isolation, compatible restart | T14/T15/T18/T20 expected/actual and offsets | Genuine B Complete counts and restart verified; Append evidence remains synthetic and TA acceptance open |
+| Missing evidence or demo failure | High / M | Integration/delivery · L/all · M13/M14 | Save sanitized evidence by SHA, rehearse complete launch and fallback | Traceable tests, live five CMD and approved backup | Five-CMD B pilot passed; fallback and final rehearsal open |
 | Knowledge or onboarding gap | High / M | Team · L/all · onboarding/M14 | Teach-back during feature delivery, authorized access and setup support | Member demonstrations and accepted access | Open, teach-back not tested |
 | Overengineering | Medium / M | Scope · L/all · each PR | Apply eight questions and defer extras | Exact PR complexity/dependency review | Watch |

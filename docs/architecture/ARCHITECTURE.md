@@ -4,6 +4,7 @@
 flowchart LR
     W["WebSocket (loopback for synthetic tests)"] --> A
     W --> B
+    J["Approved Jetstream · bounded genuine pilot"] --> B
     M["I02 manual ready file"] --> A
     M --> B
     R["I03 minimized JSONL replay and manifest"] --> A
@@ -21,4 +22,4 @@ There is one active publisher and inbox reader for the live lane. The adapters s
 
 The merged Spark application uses a single aggregation per running profile. Complete prints preliminary per-window counts and per-post shares. Append is a separate isolated test for watermark finalization and late data. Resume using identical compatible settings. Use fresh state for a fresh run. [Spark operation](../../spark/README.md)
 
-The tested synthetic environment is Ubuntu WSL2. Independent setup and the formal D01 environment decision remain open. Genuine Jetstream, manual attribution during genuine intake and genuine replay remain gated. [Operator runbook](../team/DEMO_RUNBOOK.md) · [Decision log](../decisions/DECISION_LOG.md)
+Ubuntu WSL2 hosts the tested synthetic paths and the verified genuine Mode B pilot. The pilot reconciled timed manual input and Spark checkpoint recovery on the shared Kafka pipeline. Direct genuine Mode A and genuine replay remain gated, and future genuine Mode B runs require approval. [Phase 1 results](../progress/PROJECT_STATUS.md#phase-1--bounded-genuine-mode-b-pilot) · [Decision log](../decisions/DECISION_LOG.md)
