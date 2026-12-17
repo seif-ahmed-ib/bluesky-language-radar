@@ -6,6 +6,7 @@ from io import StringIO
 import json
 from pathlib import Path
 import ssl
+import stat
 import sys
 import tempfile
 import unittest
@@ -17,11 +18,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "producer/src"))
 
 from manual_input import build_submission, write_submission
-from producer import DEFAULT_ENDPOINT, Publisher, endpoint_url, execute, isolated_topic, pump_inbox, receive_live, source_connection
+from producer import (DEFAULT_ENDPOINT, Publisher, endpoint_url, execute, isolated_topic, pump_inbox, receive_live,
+                      run_genuine_capture, source_connection)
 from websockets.exceptions import InvalidStatus
 from records import (COLLECTION, Rejected, live_identity, manual_record, normalize_languages,
                      parse_object, provider_record, require_time, wire_record)
-from replay import check_minimized, manifest_path, minimized, new_manifest, read_capture, save_capture
+from replay import check_minimized, genuine_projection, manifest_path, minimized, new_manifest, read_capture, save_capture
 
 
 VECTORS = json.loads((ROOT / "tests/integration/m02_integration_vectors.json").read_text())
@@ -402,6 +404,108 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         self.secret.assert_not_called()
         self.live.assert_not_awaited()
         self.capture.assert_not_awaited()
+
+
+class GenuineCapture(unittest.IsolatedAsyncioTestCase):
+    def fixture(self):
+        event = post(tags=["EN_us", "en", "ar-EG", "???", "fr", "de"])
+        event["handle"] = "synthetic handle"
+        event["commit"]["record"]["text"] = "synthetic private marker"
+        return event
+
+    def socket(self):
+        socket = Mock()
+        socket.recv = AsyncMock()
+        socket.transport.get_extra_info.return_value.version.return_value = "TLSv1.3"
+        return socket
+
+    def test_projection_checks_eligibility_and_normalizes_before_storage(self):
+        event = self.fixture()
+        expected = {"kind": "commit", "time_us": event["time_us"], "commit": {
+            "collection": COLLECTION, "operation": "create", "record": {"langs": ["en", "ar", "fr"]}}}
+        self.assertEqual(genuine_projection(event, REFERENCE), expected)
+        for event in (post(operation="update"), post(tags=[]), post(tags="en"), post(time_us="123")):
+            with self.subTest(event=event), self.assertRaises(Rejected):
+                genuine_projection(event, REFERENCE)
+
+    async def test_capture_gate_is_separate_and_precedes_io(self):
+        args = Namespace(mode="capture-live", endpoint=DEFAULT_ENDPOINT)
+        with patch("producer.os.environ", {"BLR_GENUINE_SOURCE_APPROVED": "1", "BLR_GENUINE_REPLAY_APPROVED": "1"}), \
+                patch("producer.source_connection") as source, patch("producer.kafka_client") as kafka, \
+                patch.object(asyncio.get_running_loop(), "add_signal_handler"):
+            with self.assertRaisesRegex(ValueError, "separate D08 clearance"):
+                await execute(args)
+            source.assert_not_called()
+            kafka.assert_not_called()
+
+        with patch("producer.os.environ", {"BLR_GENUINE_CAPTURE_APPROVED": "1"}), \
+                patch("producer.run_genuine_capture", new_callable=AsyncMock) as capture, \
+                patch("producer.kafka_client") as kafka, patch("producer.read_secret") as secret, \
+                patch.object(asyncio.get_running_loop(), "add_signal_handler"):
+            self.assertEqual(await execute(args), 0)
+            capture.assert_awaited_once()
+            kafka.assert_not_called()
+            secret.assert_not_called()
+
+    async def test_cap_and_seal_match_replay_integrity_check(self):
+        socket = self.socket()
+        socket.recv.side_effect = [b"not-json", json.dumps(post(operation="delete")), json.dumps(self.fixture())]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.jsonl"
+            args = Namespace(output=path, records=1, seconds=1)
+            with patch("producer.new_capture_path", return_value=path), \
+                    patch("producer.source_connection", new=AsyncMock(return_value=socket)), \
+                    redirect_stdout(StringIO()) as output:
+                await run_genuine_capture(args, DEFAULT_ENDPOINT, asyncio.Event())
+            self.assertIn('"sealed": 1', output.getvalue())
+            self.assertNotIn("synthetic private marker", output.getvalue())
+            self.assertEqual(socket.recv.await_count, 3)
+            socket.transport.abort.assert_called_once()
+            for file in (path, manifest_path(path)):
+                self.assertEqual(stat.S_IMODE(file.stat().st_mode), 0o600)
+            with self.assertRaisesRegex(ValueError, "D08 clearance"):
+                read_capture(path)
+            manifest, digest, lines = read_capture(path, allow_genuine=True)
+            self.assertEqual((manifest["provenance"], manifest["record_count"], manifest["sha256"]), ("genuine", 1, digest))
+            [line] = list(lines)
+            self.assertEqual(parse_object(line), genuine_projection(self.fixture(), REFERENCE))
+            path.write_bytes(line + line)
+            with self.assertRaisesRegex(ValueError, "digest"):
+                read_capture(path, allow_genuine=True)
+
+    async def test_provider_alert_discards_buffered_records(self):
+        socket = self.socket()
+        socket.recv.side_effect = [json.dumps(self.fixture()), '{"type":"rate_limited","detail":"synthetic private marker"}']
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.jsonl"
+            with patch("producer.new_capture_path", return_value=path), \
+                    patch("producer.source_connection", new=AsyncMock(return_value=socket)), redirect_stdout(StringIO()):
+                with self.assertRaisesRegex(ValueError, "provider error or throttling"):
+                    await run_genuine_capture(Namespace(output=path, records=2, seconds=1), DEFAULT_ENDPOINT, asyncio.Event())
+            self.assertFalse(path.exists())
+            self.assertFalse(manifest_path(path).exists())
+            socket.transport.abort.assert_called_once()
+
+    async def test_deadline_seals_only_frames_already_minimized(self):
+        socket = self.socket()
+        count = 0
+
+        async def frames(**_kwargs):
+            nonlocal count
+            count += 1
+            if count == 1:
+                return json.dumps(self.fixture())
+            await asyncio.Future()
+
+        socket.recv.side_effect = frames
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "deadline.jsonl"
+            with patch("producer.new_capture_path", return_value=path), \
+                    patch("producer.source_connection", new=AsyncMock(return_value=socket)), redirect_stdout(StringIO()):
+                await asyncio.wait_for(run_genuine_capture(Namespace(output=path, records=5, seconds=0.05),
+                                                           DEFAULT_ENDPOINT, asyncio.Event()), 1)
+            self.assertEqual(read_capture(path, allow_genuine=True)[0]["record_count"], 1)
+            socket.transport.abort.assert_called_once()
 
 
 class SourceBudget(unittest.IsolatedAsyncioTestCase):

@@ -37,7 +37,9 @@ Seif approved 8,000 recent-result entries with a 120-second TTL for the bounded 
 
 ## I03 capture and replay
 
-The Python capture command accepts a synthetic loopback source. It writes a private minimized JSONL and a separate `.manifest.json` under the ignored `data/fallback` tree. The sidecar records session, provenance, endpoint, start/end UTC microseconds, count, observed rate, minimization, SHA-256 and access/retention. Keep these local. Genuine capture still requires the D08 privacy policy, operational procedure and verified source behavior. A staged mock capture cannot satisfy academic fallback evidence.
+The `capture` command accepts a synthetic loopback source. It writes a private minimized JSONL and a separate `.manifest.json` under the ignored `data/fallback` tree. The sidecar records session, provenance, endpoint, start/end UTC microseconds, count, observed rate, minimization, SHA-256 and access/retention. Keep these local. A staged mock capture cannot satisfy academic fallback evidence.
+
+`capture-live` requires its own D08 approval and `BLR_GENUINE_CAPTURE_APPROVED=1`. Use a fresh, owner-only output directory on the Linux filesystem. The command enforces the approved endpoint and verified TLS, refuses redirects, opens one connection and accepts at most 1,000 eligible records in 30 seconds, including handshake time. It keeps eligible post-create routing fields, source time and normalized languages only, without a publisher or HMAC key. Provider errors, source closure, an operator stop, or no eligible records prevent sealing. The JSONL and sidecar are created exclusively with mode `0600`, with the manifest written last. Review retention within 24 hours under D08. Only an intact pair with approved provenance, count and SHA-256 qualifies for separate replay approval.
 
 With a running loopback fixture server, choose a fresh run ID. Create the replay topic first with one partition and replication factor 1.
 

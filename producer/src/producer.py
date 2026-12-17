@@ -24,7 +24,7 @@ from websockets.exceptions import InvalidStatus, WebSocketException
 from manual_input import inbox_path, rename_new
 from records import (COLLECTION, MAX_RECORD_BYTES, MAX_TIME_US, PROJECT, ROOT, RUN_ID, Rejected, manual_record, parse_object,
                      provider_record, utc_us)
-from replay import (MAX_CAPTURE_BYTES, capture_path, check_minimized, manifest_path, minimized,
+from replay import (MAX_CAPTURE_BYTES, capture_path, check_minimized, genuine_projection, manifest_path, minimized,
                     new_manifest, read_capture, save_capture)
 
 
@@ -39,6 +39,8 @@ DELIVERY_SECONDS = 8
 DRAIN_SECONDS = 10
 PILOT_SECONDS = 600
 PILOT_SAMPLE_SECONDS = 5
+CAPTURE_MAX_RECORDS = 1_000
+CAPTURE_MAX_SECONDS = 30
 
 
 class Publisher:
@@ -224,6 +226,11 @@ def source_connection(endpoint, *, genuine=False):
     return connection
 
 
+def provider_stop(event):
+    signals = ("error", "rate_limit", "rate_limited", "throttle")
+    return "error" in event or event.get("kind") in signals or event.get("type") in signals
+
+
 async def pause(stop, seconds):
     try:
         await asyncio.wait_for(stop.wait(), seconds)
@@ -254,8 +261,7 @@ async def receive_live(endpoint, secret, publisher, stop, *, genuine=False, read
 
                     def decode():
                         event = parse_object(frame)
-                        signals = ("error", "rate_limit", "rate_limited", "throttle")
-                        if genuine and ("error" in event or event.get("kind") in signals or event.get("type") in signals):
+                        if genuine and provider_stop(event):
                             publisher.counts["source_provider_stop"] += 1
                             raise ValueError("Pilot stopped: provider error or throttling signal.")
                         return provider_record(event, "live", clock, secret=secret)
@@ -386,12 +392,17 @@ async def run_replay(lines, digest, reference_us, rate, publisher, stop):
             await pause(stop, min(0.05, max(0, until - time.monotonic())))
 
 
-async def run_capture(args, endpoint, stop):
-    path = capture_path(args.output)
+def new_capture_path(output):
+    path = capture_path(output)
     if not RUN_ID.fullmatch(path.stem):
         raise ValueError("Use a lowercase run name for the capture file.")
     if path.exists() or manifest_path(path).exists():
         raise ValueError("Capture or manifest already exists.")
+    return path
+
+
+async def run_capture(args, endpoint, stop):
+    path = new_capture_path(args.output)
     start = utc_us()
     lines, total, invalid = [], 0, 0
     deadline = time.monotonic() + args.seconds
@@ -422,6 +433,57 @@ async def run_capture(args, endpoint, stop):
     print(f"Synthetic capture saved: {len(lines)} records, {invalid} invalid frames.")
 
 
+async def run_genuine_capture(args, endpoint, stop):
+    path = new_capture_path(args.output)
+    parent = path.parent.stat()
+    if not stat.S_ISDIR(parent.st_mode) or parent.st_mode & 0o077 or parent.st_uid != os.geteuid():
+        raise ValueError("Genuine capture requires an existing owner-only output directory.")
+    clock = asyncio.get_running_loop().time
+    cutoff = clock() + args.seconds
+    budget = asyncio.timeout_at(cutoff)
+    start = utc_us()
+    lines, counts = [], Counter()
+    socket = None
+    try:
+        async with budget:
+            socket = await source_connection(endpoint, genuine=True)
+            tls = socket.transport.get_extra_info("ssl_object")
+            if tls is None:
+                raise ValueError("Capture stopped: verified TLS session unavailable.")
+            print("BLR_CAPTURE_TLS " + json.dumps({"protocol": tls.version()}), flush=True)
+            while len(lines) < args.records and not stop.is_set() and clock() < cutoff:
+                try:
+                    frame = await asyncio.wait_for(socket.recv(decode=False), 1)
+                except TimeoutError:
+                    continue
+                if stop.is_set() or clock() >= cutoff:
+                    break
+                counts["received"] += 1
+                try:
+                    event = parse_object(frame)
+                    if provider_stop(event):
+                        raise ValueError("Capture stopped: provider error or throttling signal.")
+                    projected = genuine_projection(event, utc_us())
+                except Rejected as error:
+                    counts["filtered" if str(error).startswith("filter_") else "invalid"] += 1
+                else:
+                    lines.append(json.dumps(projected, separators=(",", ":")).encode("utf-8") + b"\n")
+    except TimeoutError:
+        if not budget.expired() or socket is None:
+            raise ValueError("Capture stopped before a verified source connection was established.") from None
+    finally:
+        if socket is not None:
+            socket.transport.abort()
+    if stop.is_set() or not lines:
+        raise ValueError("Capture stopped without sealing an artifact.")
+    data = b"".join(lines)
+    if len(data) > MAX_CAPTURE_BYTES:
+        raise ValueError("Capture exceeds its size limit.")
+    manifest = new_manifest(path.stem, endpoint, start, utc_us(), len(lines), data, genuine=True)
+    save_capture(path, data, manifest)
+    print("BLR_CAPTURE " + json.dumps({"sealed": len(lines), "sha256": manifest["sha256"], **counts}), flush=True)
+
+
 async def execute(args):
     stop = asyncio.Event()
     genuine = args.mode == "live"
@@ -432,6 +494,11 @@ async def execute(args):
 
     if args.mode == "capture":
         await run_capture(args, endpoint_url(args.endpoint, False), stop)
+        return 0
+    if args.mode == "capture-live":
+        if os.environ.get("BLR_GENUINE_CAPTURE_APPROVED") != "1":
+            raise ValueError("Genuine capture requires separate D08 clearance.")
+        await run_genuine_capture(args, endpoint_url(args.endpoint, True), stop)
         return 0
     if args.mode == "replay":
         capture = capture_path(args.input)
@@ -512,6 +579,12 @@ def main():
     capture.add_argument("--output", required=True)
     capture.add_argument("--frames", type=int, choices=range(1, 1001), metavar="1..1000", default=100)
     capture.add_argument("--seconds", type=bounded(1, 60), default=10)
+    capture_live = modes.add_parser("capture-live", help="capture a separately approved minimized I03 session")
+    capture_live.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
+    capture_live.add_argument("--output", required=True)
+    capture_live.add_argument("--records", type=int, choices=range(1, CAPTURE_MAX_RECORDS + 1),
+                              metavar=f"1..{CAPTURE_MAX_RECORDS}", default=CAPTURE_MAX_RECORDS)
+    capture_live.add_argument("--seconds", type=bounded(1, CAPTURE_MAX_SECONDS), default=CAPTURE_MAX_SECONDS)
     args = parser.parse_args()
     if args.mode == "mock" and args.reference_us is not None and not 0 < args.reference_us <= MAX_TIME_US:
         parser.error("invalid synthetic reference clock")

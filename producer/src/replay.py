@@ -3,9 +3,10 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 
-from records import MAX_TIME_US, ROOT, RUN_ID, Rejected, parse_object
+from records import COLLECTION, MAX_TIME_US, ROOT, RUN_ID, Rejected, normalize_languages, parse_object, require_time
 
 
 MAX_CAPTURE_BYTES = 16 * 1024 * 1024
@@ -56,22 +57,48 @@ def check_minimized(event):
     return event
 
 
-def new_manifest(session, endpoint, start_us, end_us, count, data):
-    return {"session": session, "provenance": "synthetic", "endpoint": endpoint, "capture_start_us": start_us,
+def genuine_projection(event, reference_us):
+    if event.get("kind") != "commit":
+        raise Rejected("filter_kind")
+    commit = event.get("commit")
+    if not isinstance(commit, dict):
+        raise Rejected("invalid_type")
+    if commit.get("collection") != COLLECTION or commit.get("operation") != "create":
+        raise Rejected("filter_scope")
+    event_time = require_time(event.get("time_us"), reference_us)
+    record = commit.get("record")
+    if not isinstance(record, dict):
+        raise Rejected("invalid_type")
+    tags, _, _ = normalize_languages(record.get("langs", []))
+    if not tags:
+        raise Rejected("filter_no_tags")
+    return {"kind": "commit", "time_us": event_time, "commit": {"collection": COLLECTION, "operation": "create",
+                                                               "record": {"langs": tags}}}
+
+
+def new_manifest(session, endpoint, start_us, end_us, count, data, *, genuine=False):
+    return {"session": session, "provenance": "genuine" if genuine else "synthetic",
+            "endpoint": endpoint, "capture_start_us": start_us,
             "capture_end_us": end_us, "record_count": count,
             "records_per_second": round(count * 1_000_000 / max(1, end_us - start_us), 3),
-            "minimization": "I03 routing fields, time_us and language candidates only",
-            "sha256": hashlib.sha256(data).hexdigest(), "access_and_retention": "private local synthetic run"}
+            "minimization": ("I03 eligible post-create routing fields, time_us and normalized languages only"
+                             if genuine else "I03 routing fields, time_us and language candidates only"),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "access_and_retention": ("owner-only local access; review within 24 hours under D08"
+                                     if genuine else "private local synthetic run")}
 
 
 def save_capture(path, data, manifest):
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if manifest_path(path).exists():
         raise FileExistsError
+    def private_file(name, flags):
+        return os.open(name, flags, 0o600)
+
     # Exclusive creation prevents replacing any previous capture. The manifest is written last.
-    with path.open("xb") as stream:
+    with open(path, "xb", opener=private_file) as stream:
         stream.write(data)
-    with manifest_path(path).open("x", encoding="utf-8") as stream:
+    with open(manifest_path(path), "x", encoding="utf-8", opener=private_file) as stream:
         json.dump(manifest, stream, separators=(",", ":"), allow_nan=False)
 
 
