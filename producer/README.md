@@ -29,7 +29,9 @@ For a reproducible local WebSocket server, broker integration and concurrent man
 
 ## Genuine Mode B gates
 
-The `live` entrypoint is gated by D04 and D08. Before any activation, Seif must record source approval, the verified endpoint and handling for the owner-only 32-byte live HMAC key outside the checkout. Use TLS with system trust. The adapter applies connection/read timeouts and bounded reconnect with backoff and jitter. Cursor resumption remains pending provider evidence. Restarting the Python process clears its in-memory deduplication cache. Keep the genuine lane disabled for synthetic verification.
+The `live` entrypoint is gated by D04 and D08. Before activation, Seif must approve the pilot, the exact Jetstream endpoint and handling of the owner-only 32-byte live HMAC key outside the checkout. The pilot verifies the certificate chain and hostname using system trust, rejects redirects, stops on source closure, provider errors or throttle signals, and bounds intake to 600 seconds before the existing delivery drain. The mock profile retains its bounded reconnect behavior. Restarting the Python process clears its in-memory deduplication cache.
+
+`BLR_PILOT_TLS` reports the negotiated TLS protocol. `BLR_PILOT` reports aggregate receive, ACK, pending and cache counters every five seconds. A capacity eviction stops the pilot. Reconcile the terminal summary and broker offsets before classifying a deadline or operator stop as a successful drain. Keep evidence private and aggregate-only.
 
 Seif approved 8,000 recent-result entries with a 120-second TTL for the bounded genuine Mode B pilot. This D09 approval covers cache configuration only. Pilot execution still requires separate approval, and full D09 acceptance remains open. The existing Windows CMD and WSL2 launch workflow uses the same commands and arguments.
 
