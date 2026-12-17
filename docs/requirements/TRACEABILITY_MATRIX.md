@@ -1,6 +1,6 @@
 # Requirements traceability — M00–M02 working baseline
 
-Baseline: 2026-12-06. M02 reconciliation: 2026-12-09. Status: working scope pending leader acceptance. No project runtime tests have been run. This is a shared engineering requirements document, not a private AI review report. The full academic source files and AI review reports remain outside Git.
+The working requirements baseline dates to 2026-12-06, with M02 reconciliation on 2026-12-09. The mappings below retain the original source references. Use the [test plan](../progress/TEST_PLAN.md) and [Phase 1 evidence](../progress/PROJECT_STATUS.md#phase-1--bounded-genuine-mode-b-pilot) for current runtime status. Academic acceptance remains open. Full course source files and private review reports stay outside Git.
 
 ## Source keys and scope
 
@@ -9,7 +9,7 @@ Baseline: 2026-12-06. M02 reconciliation: 2026-12-09. Status: working scope pend
 - **H** — `Bluesky_Language_Radar_Team_Handbook_Compact_v1.2_4_Members.pdf`, p.18 for current test identifiers; earlier full Handbook v1.0, p.32 for the historical test-count warning.
 - Reviewed scope: the applicable official announcement and Week 11 project instructions. Earlier teaching sections, any subsequently issued TA commands, and any new submission instructions are not certified reconciled by this document.
 
-Requirement IDs below are local tracking labels, not official test IDs or extra grading items. Owners: L = leader; N = NiFi; K/P = Kafka and Python (one member); S = Spark. All listed runtime evidence is planned, not produced.
+The requirement IDs below are local tracking labels. L owns the leader work, N owns NiFi, K/P owns Kafka and Python, and S owns Spark. Planned deliverables and evidence references are listed in the matrix. Phase 1 verified the genuine Python source path, topic, C01, Spark counts and shares, checkpoint restart, and timed manual input under R02, the Mode B portions of R08–R17, and W01/W02/W04/W06. Direct genuine NiFi ingestion, T04 genuine fallback, and TA decisions are still open.
 
 ## A. Official functional and environment requirements
 
@@ -49,7 +49,7 @@ Requirement IDs below are local tracking labels, not official test IDs or extra 
 | T05 | A p.3 Restart; R13 | Stop and restart NiFi and Spark using same checkpoint; send additional events. | K/N/S | Resume offsets/state; explain duplicates/reprints; do not reset checkpoint |
 | T06 | A p.3 Back-pressure | Set small queue threshold, stop downstream processor and start source. | N/L | Observe queue/scheduling, resume/drain; distinguish controlled test from live WebSocket loss risk |
 
-All six are mandatory. Supporting acceptance details are engineering proposals where not explicit in A. Status for every row: NOT RUN.
+All six are mandatory. Supporting acceptance details are engineering proposals where not explicit in A. Use the [test plan](../progress/TEST_PLAN.md) for current evidence status.
 
 ## C. Week 11 additions and interpretation
 
@@ -63,7 +63,7 @@ All six are mandatory. Supporting acceptance details are engineering proposals w
 | W06 | W lines 429–477 | Separate manual-input command session while live source is also being consumed; output shown in real time; approximately one-minute response target. | P/N/S | T12/T13; timestamped mixed-live input and output; D07/D11 define latency and command roles |
 | W07 | W lines 509–531 | Save manually entered data where NiFi can read it via GetFile. | P/N | T12; D08 file interface; atomic ready-file implementation proposed |
 | W08 | W lines 539–555, 695–705, 747–751 | Agree on shared fields/schema and Kafka topic across stages; handle unmatched/failure relationships; readable Spark console. | L/N/K/P/S | T10/T11/T17; D05/D07; approved contract |
-| W09 | W lines 677–687 | TA demonstrates alternative routing, Funnel and ReplaceText in example flow. Required recovery outcome is tracked; exact processor use for Project 2 is not presumed. | N/L | T06/T19/T21; clarify if specific processors are mandated |
+| W09 | W lines 677–687 | TA demonstrates alternative routing, Funnel and ReplaceText in an example. The leader-approved native Funnel is implemented at the terminal cleanup join. Academic acceptance of example-specific processors remains open. | N/L | T06/T19/T21 and the [NiFi terminal join](../../nifi/documentation/README.md#processing-and-evidence) |
 | W10 | W lines 730–751 | Checkpoint folder in submitted project; demonstrate recovery and output screenshots. Transcript's conceptual description is not a formal definition of Spark checkpoint contents. | S/L | T05/T20; checkpoint evidence, D11 packaging confirmation |
 | W11 | W lines 751, 795–819 | Show fallback and provenance evidence; watermark discussed. Broadcast join is described as possible, not a mandatory Project 2 feature. | N/P/S/L | T04/T18/T19; sanitized provenance; O01 deferred |
 | W12 | W lines 539–555, 757–793 | Fulfill the assigned scenario. The original Week 11 mapping treated the examples as outside assigned scope. The later Week 12 working interpretation adds ingress DetectDuplicate, pending academic reconciliation and D10 approval. | L/all | R02/R12; T02/T22/T23; see Week 12 map below |
@@ -105,6 +105,7 @@ All six are mandatory. Supporting acceptance details are engineering proposals w
 - D06/D07: multi-language denominator, window duration, watermark and output stages, mixed manual attribution, console sink interpretation and latency start/end. One-minute window is proposed, not inherited automatically from Project 1.
 - D08: safe genuine fallback capture, manual/replay file grammar, retention and privacy; resolve TA acceptance of minimized capture without identifiers before recording or submission. Do not store raw identifying payloads to satisfy the fallback instruction.
 - D09/D11: actual storage paths, resource thresholds, five-window command allocation, credential demonstration, required checkpoint files, delivery channel/deadline and cover-sheet details. Confirm any newer TA handout/commands; sample Funnel/ReplaceText usage if needed.
+- The leader-approved dashboard is a separate deliverable. Its runtime is optional, and the five-CMD demo remains independently runnable. Implementation follows the approved core genuine and fallback work.
 - D10: four members confirmed; names, accepted permissions and assignments pending. O01 broadcast join is deferred. O02 is historical; ingress dedup is required in the working scope and covered by existing tests. Downstream dedup is outside the MVP.
 - D12–D14: bounded ingress cache and recovery/reset, sanitized evidence and paths, and minimum infrastructure are proposals pending Seif/owner review and the specified academic/runtime gates.
 - A source mapping is not source connectivity evidence, runtime compatibility proof, contract freeze, or milestone closure. Leader acceptance and remaining evidence gates still apply.

@@ -64,3 +64,8 @@ Defer or reject unjustified work. Record material decisions here. Use the [execu
 ## D09 bounded Mode B pilot configuration — leader approval
 
 - Seif approved an 8,000-entry recent-result cache and the existing 120-second TTL for the bounded genuine Mode B pilot. Synthetic and replay capacities remain 100 entries. This decision authorizes implementation and synthetic verification of the cache setting. Pilot execution, genuine capture and genuine replay require separate approval. Full D09 acceptance remains open.
+
+## Phase 1 — Bounded Mode B pilot evidence
+
+- D04/D08. Seif separately authorized one 600-second Mode B session with the exact Jetstream endpoint, verified TLS, owner-only Kafka storage, a private HMAC key, two human inputs and one Spark restart. The session completed at `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15`. The approval applied only to that session. Genuine capture and each replay require separate authorization. Direct NiFi WSS and any academic fallback ruling remain open under G01.
+- D09/D12/D13. The pilot verified 8,000 recent entries with 120-second TTL, an exact ACK cut, bounded drain and a compatible Spark restart. Continuous resource and lag threshold evidence was unavailable for retrospective verification. Full D09 acceptance and the remaining recovery cases stay open. [Verified pilot results](../progress/PROJECT_STATUS.md#phase-1--bounded-genuine-mode-b-pilot)

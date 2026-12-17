@@ -15,11 +15,11 @@ import ssl
 import stat
 import sys
 import time
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
 from confluent_kafka import KafkaException, Producer
 from websockets.asyncio.client import connect
-from websockets.exceptions import WebSocketException
+from websockets.exceptions import InvalidStatus, WebSocketException
 
 from manual_input import inbox_path, rename_new
 from records import (COLLECTION, MAX_RECORD_BYTES, MAX_TIME_US, PROJECT, ROOT, RUN_ID, Rejected, manual_record, parse_object,
@@ -37,6 +37,8 @@ PENDING_LIMIT = 32
 BUFFER_ATTEMPTS = 3
 DELIVERY_SECONDS = 8
 DRAIN_SECONDS = 10
+PILOT_SECONDS = 600
+PILOT_SAMPLE_SECONDS = 5
 
 
 class Publisher:
@@ -187,8 +189,8 @@ def endpoint_url(value, genuine):
     if url.username or url.password or url.fragment or not url.hostname:
         raise ValueError("Invalid WebSocket endpoint.")
     if genuine:
-        if url.scheme != "wss" or parse_qs(url.query, keep_blank_values=True) != {"wantedCollections": [COLLECTION]}:
-            raise ValueError("Genuine endpoints require wss and the collection filter; cursor is gated.")
+        if value != DEFAULT_ENDPOINT:
+            raise ValueError("The genuine pilot requires the approved Jetstream endpoint.")
     elif url.scheme != "ws" or url.hostname not in {"127.0.0.1", "::1"} or url.query or not port:
         raise ValueError("Synthetic endpoints require ws on a literal loopback address and explicit port.")
     return value
@@ -199,8 +201,8 @@ def read_secret():
     if not name or Path(name).resolve().is_relative_to(ROOT):
         raise ValueError("Set BLR_HMAC_KEY_FILE to a private 32-byte key outside the checkout.")
     with os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as key_file:
-        mode = os.fstat(key_file.fileno()).st_mode
-        if not stat.S_ISREG(mode) or mode & 0o077:
+        metadata = os.fstat(key_file.fileno())
+        if not stat.S_ISREG(metadata.st_mode) or metadata.st_mode & 0o077 or metadata.st_uid != os.geteuid():
             raise ValueError("The HMAC key needs a private regular file.")
         key = key_file.read(33)
     if len(key) != 32:
@@ -208,10 +210,18 @@ def read_secret():
     return key
 
 
+def reject_pilot_redirect(error):
+    return error
+
+
 def source_connection(endpoint, *, genuine=False):
-    return connect(endpoint, proxy=None, open_timeout=4, close_timeout=1, ping_interval=15,
-                   ping_timeout=10, max_size=MAX_RECORD_BYTES, max_queue=8,
-                   **({"ssl": ssl.create_default_context()} if genuine else {}))
+    connection = connect(endpoint, proxy=None, open_timeout=4, close_timeout=1, ping_interval=15,
+                         ping_timeout=10, max_size=MAX_RECORD_BYTES, max_queue=8,
+                         **({"ssl": ssl.create_default_context()} if genuine else {}))
+    if genuine:
+        # The pinned websockets 15.0.1 client otherwise follows handshake redirects.
+        connection.process_redirect = reject_pilot_redirect
+    return connection
 
 
 async def pause(stop, seconds):
@@ -226,6 +236,11 @@ async def receive_live(endpoint, secret, publisher, stop, *, genuine=False, read
     while not stop.is_set() and not publisher.failed():
         try:
             async with source_connection(endpoint, genuine=genuine) as socket:
+                if genuine:
+                    tls = socket.transport.get_extra_info("ssl_object")
+                    if tls is None:
+                        raise ValueError("Pilot stopped: TLS session unavailable.")
+                    print("BLR_PILOT_TLS " + json.dumps({"protocol": tls.version()}), flush=True)
                 publisher.counts["connections"] += 1
                 while not stop.is_set() and not publisher.failed():
                     # Pause socket reads while admitted Kafka work fills the bounded queue.
@@ -236,7 +251,16 @@ async def receive_live(endpoint, secret, publisher, stop, *, genuine=False, read
                     if stop.is_set() or publisher.failed():
                         return
                     clock = reference_us if reference_us is not None else utc_us()
-                    publisher.accept(lambda: provider_record(parse_object(frame), "live", clock, secret=secret))
+
+                    def decode():
+                        event = parse_object(frame)
+                        signals = ("error", "rate_limit", "rate_limited", "throttle")
+                        if genuine and ("error" in event or event.get("kind") in signals or event.get("type") in signals):
+                            publisher.counts["source_provider_stop"] += 1
+                            raise ValueError("Pilot stopped: provider error or throttling signal.")
+                        return provider_record(event, "live", clock, secret=secret)
+
+                    publisher.accept(decode)
                     failures = 0
         except (TimeoutError, OSError, WebSocketException) as error:
             if stop.is_set() or publisher.failed():
@@ -244,6 +268,14 @@ async def receive_live(endpoint, secret, publisher, stop, *, genuine=False, read
             failures += 1
             publisher.counts["source_interruptions"] += 1
             publisher.counts["source_gap_uncertain"] += 1
+            if genuine:
+                if isinstance(error, ssl.SSLError):
+                    raise ValueError("Pilot stopped: TLS verification or negotiation failed.") from None
+                if isinstance(error, InvalidStatus) and error.response.status_code == 429:
+                    raise ValueError("Pilot stopped: provider HTTP 429.") from None
+                if isinstance(error, InvalidStatus) and 300 <= error.response.status_code < 400:
+                    raise ValueError("Pilot stopped: endpoint redirect rejected.") from None
+                raise ValueError("Pilot stopped: source connection interrupted or closed.") from None
             if isinstance(error, TimeoutError):
                 publisher.counts["source_timeouts"] += 1
             if failures >= 4:
@@ -300,6 +332,8 @@ def pump_inbox(inbox, publisher):
 
 
 async def run_live(args, publisher, stop, *, genuine, endpoint, secret):
+    clock = asyncio.get_running_loop().time
+    next_sample = clock()
     inbox = inbox_path(args.run_id)
     with lock_inbox(inbox):
         for name in ("ready", "pending"):
@@ -314,7 +348,16 @@ async def run_live(args, publisher, stop, *, genuine, endpoint, secret):
                     await source
                     break
                 publisher.pump()
+                if genuine and publisher.counts["cache_evicted"]:
+                    raise ValueError("Pilot stopped: recent-result cache eviction.")
                 pump_inbox(inbox, publisher)
+                if genuine and clock() >= next_sample:
+                    publisher.expire()
+                    sample = {name: publisher.counts[name] for name in
+                              ("received", "acknowledged", "cache_expired", "cache_evicted")}
+                    sample.update(recent=len(publisher.recent), pending=len(publisher.pending))
+                    print("BLR_PILOT " + json.dumps(sample), flush=True)
+                    next_sample = clock() + PILOT_SAMPLE_SECONDS
                 await pause(stop, 0.05)
         finally:
             stop.set()
@@ -383,6 +426,7 @@ async def execute(args):
     stop = asyncio.Event()
     genuine = args.mode == "live"
     loop = asyncio.get_running_loop()
+    started = loop.time()
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
 
@@ -412,19 +456,29 @@ async def execute(args):
     client = kafka_client()
     require_topic(client, topic)
     publisher = Publisher(client, topic, capacity=PILOT_CACHE_CAPACITY if genuine else CACHE_CAPACITY)
+
+    def stop_at_deadline():
+        publisher.counts["pilot_deadline"] += 1
+        stop.set()
+
+    deadline = loop.call_at(started + PILOT_SECONDS, stop_at_deadline) if genuine else None
     try:
+        if genuine and loop.time() >= started + PILOT_SECONDS:
+            raise ValueError("Pilot deadline elapsed before source startup.")
         if args.mode == "replay":
             await run_replay(lines, digest, manifest["capture_end_us"], args.rate, publisher, stop)
         else:
             await run_live(args, publisher, stop, genuine=genuine, endpoint=endpoint, secret=secret)
     finally:
+        if deadline is not None:
+            deadline.cancel()
         if "pending_delivery" not in publisher.counts:
             publisher.drain()
         for name in ("received", "invalid", "filtered", "duplicate", "admitted", "enqueued", "acknowledged",
                      "definite_failure", "ambiguous", "pending_classification", "pending_delivery"):
             publisher.counts.setdefault(name, 0)
         print(json.dumps({"profile": args.mode, "counts": publisher.counts}, sort_keys=True), flush=True)
-    return int(publisher.failed() or bool(publisher.pending))
+    return int(publisher.failed() or bool(publisher.pending) or (genuine and bool(publisher.counts["cache_evicted"])))
 
 
 def bounded(low, high):

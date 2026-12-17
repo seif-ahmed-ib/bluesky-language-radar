@@ -5,10 +5,11 @@ import hashlib
 from io import StringIO
 import json
 from pathlib import Path
+import ssl
 import sys
 import tempfile
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 from uuid import uuid4
 
 
@@ -16,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "producer/src"))
 
 from manual_input import build_submission, write_submission
-from producer import Publisher, endpoint_url, execute, isolated_topic, pump_inbox, receive_live
+from producer import DEFAULT_ENDPOINT, Publisher, endpoint_url, execute, isolated_topic, pump_inbox, receive_live, source_connection
+from websockets.exceptions import InvalidStatus
 from records import (COLLECTION, Rejected, live_identity, manual_record, normalize_languages,
                      parse_object, provider_record, require_time, wire_record)
 from replay import check_minimized, manifest_path, minimized, new_manifest, read_capture, save_capture
@@ -110,6 +112,21 @@ class Records(unittest.TestCase):
         with self.assertRaises(ValueError):
             isolated_topic("bluesky-languages")
         self.assertEqual(isolated_topic("bluesky-languages-test-a"), "bluesky-languages-test-a")
+
+    def test_pilot_pins_endpoint_and_rejects_redirects(self):
+        self.assertEqual(endpoint_url(DEFAULT_ENDPOINT, True), DEFAULT_ENDPOINT)
+        for endpoint in (DEFAULT_ENDPOINT + "&cursor=1", DEFAULT_ENDPOINT.replace("jetstream2", "jetstream1"),
+                         DEFAULT_ENDPOINT.replace("/subscribe?", "/other?")):
+            with self.assertRaisesRegex(ValueError, "approved Jetstream endpoint"):
+                endpoint_url(endpoint, True)
+        with patch("producer.connect") as connect:
+            connection = source_connection(DEFAULT_ENDPOINT, genuine=True)
+            kwargs = connect.call_args.kwargs
+            self.assertIsNone(kwargs["proxy"])
+            self.assertTrue(kwargs["ssl"].check_hostname)
+            self.assertEqual(kwargs["ssl"].verify_mode, ssl.CERT_REQUIRED)
+            redirect = ValueError("fake redirect")
+            self.assertIs(connection.process_redirect(redirect), redirect)
 
 
 class Admission(unittest.TestCase):
@@ -330,7 +347,7 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
 
     async def test_live_and_mock_capacity(self):
         self.environment["BLR_GENUINE_SOURCE_APPROVED"] = "1"  # Unit stub with the entire I/O path mocked.
-        cases = (("live", f"wss://source.invalid/?wantedCollections={COLLECTION}", 8_000),
+        cases = (("live", DEFAULT_ENDPOINT, 8_000),
                  ("mock", "ws://127.0.0.1:8765", 100))
         for mode, endpoint, expected in cases:
             with self.subTest(mode=mode):
@@ -338,6 +355,18 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(await execute(args), 0)
                 publisher = self.live.await_args.args[1]
                 self.assertEqual((publisher.capacity, publisher.ttl), (expected, 120))
+
+    async def test_live_deadline_sets_stop_and_drains(self):
+        self.environment["BLR_GENUINE_SOURCE_APPROVED"] = "1"
+
+        async def await_stop(_args, _publisher, stop, **_kwargs):
+            await asyncio.wait_for(stop.wait(), 1)
+
+        self.live.side_effect = await_stop
+        with patch("producer.PILOT_SECONDS", 0.02):
+            self.assertEqual(await execute(Namespace(mode="live", endpoint=DEFAULT_ENDPOINT)), 0)
+        self.assertEqual(self.live.await_args.args[1].counts["pilot_deadline"], 1)
+        self.client.return_value.flush.assert_called_once()
 
     async def test_both_replay_provenances_and_genuine_gate(self):
         data = b"{}\n"
@@ -376,6 +405,35 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
 
 
 class SourceBudget(unittest.IsolatedAsyncioTestCase):
+    async def test_pilot_stops_without_retry_on_connection_failure(self):
+        cases = ((ssl.SSLCertVerificationError(), "TLS verification"),
+                 (InvalidStatus(Mock(status_code=429)), "HTTP 429"),
+                 (InvalidStatus(Mock(status_code=302)), "redirect rejected"),
+                 (TimeoutError(), "interrupted"))
+        for error, reason in cases:
+            publisher = Publisher(TestClient(), "test")
+            with self.subTest(reason=reason), patch("producer.source_connection", side_effect=error) as connect:
+                with self.assertRaisesRegex(ValueError, reason):
+                    await receive_live(DEFAULT_ENDPOINT, SECRET, publisher, asyncio.Event(), genuine=True)
+                connect.assert_called_once()
+                self.assertEqual(publisher.counts["source_reconnect_attempts"], 0)
+
+    async def test_pilot_provider_error_stops_before_admission(self):
+        socket = AsyncMock()
+        socket.transport = Mock()
+        socket.transport.get_extra_info.return_value.version.return_value = "TLSv1.3"
+        socket.recv.side_effect = [b'{"error":"synthetic private marker"}', json.dumps(post()).encode()]
+        publisher = Publisher(TestClient(), "test")
+        with patch("producer.source_connection") as connect, redirect_stdout(StringIO()) as output:
+            connect.return_value.__aenter__.return_value = socket
+            with self.assertRaisesRegex(ValueError, "provider error or throttling"):
+                await receive_live(DEFAULT_ENDPOINT, SECRET, publisher, asyncio.Event(), genuine=True)
+        socket.recv.assert_awaited_once()
+        self.assertEqual(publisher.counts["source_provider_stop"], 1)
+        self.assertFalse(publisher.pending)
+        self.assertIn('"protocol": "TLSv1.3"', output.getvalue())
+        self.assertNotIn("private marker", output.getvalue())
+
     async def test_readiness_failures_exhaust_reconnect_budget(self):
         publisher = Publisher(TestClient(), "test")
         with patch("producer.source_connection", side_effect=OSError) as connect, patch("producer.pause", new=AsyncMock()):

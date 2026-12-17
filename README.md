@@ -37,7 +37,8 @@ Both ingestion paths validate and normalize language tags, then deduplicate with
 
 ```mermaid
 flowchart TB
-    Input["Loopback WebSocket · synthetic I03 replay · I02 manual input<br/>Genuine Jetstream and genuine replay remain gated"]
+    Input["Loopback WebSocket · synthetic I03 replay · I02 manual input"]
+    Live["Approved public Jetstream · bounded Mode B pilot"]
     A["MODE A · APACHE NiFi<br/>Validate and normalize<br/>DetectDuplicate"]
     B["MODE B · PYTHON PRODUCER<br/>Validate and normalize<br/>Bounded deduplication"]
     K["SHARED APACHE KAFKA<br/>Four-field JSON v1 · null key<br/>One local broker · one partition"]
@@ -47,6 +48,7 @@ flowchart TB
 
     Input --> A
     Input --> B
+    Live --> B
     A --> K
     B --> K
     K --> S
@@ -61,6 +63,7 @@ flowchart TB
     classDef output fill:#164333,stroke:#4ade80,stroke-width:2px,color:#ffffff;
     classDef state fill:#334155,stroke:#94a3b8,stroke-width:2px,color:#ffffff;
     class Input source;
+    class Live source;
     class A nifi;
     class B python;
     class K kafka;
@@ -82,7 +85,7 @@ The merged synthetic integration campaign passed at commit `9cba1f34d7f93d0cc166
 | Manual input and replay | The shared CLI produced attributable manual records during synthetic intake. Each adapter replayed the other's minimized synthetic capture. |
 | Watermark and recovery | The campaign exercised Append finalization and late-data dropping, a compatible checkpoint restart, a controlled handover, backpressure and selected failure and retry cases. |
 
-Mohamed's independent setup, the Genuine Live Pilot, genuine recorded fallback and formal academic acceptance are pending. See the [test gates](docs/progress/TEST_PLAN.md#quality-gates-af) and [execution overlay](docs/progress/PROJECT_STATUS.md#execution-overlay-m00m14).
+The bounded genuine Mode B pilot passed on `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15`, with 24,151 Kafka acknowledgements and the same Spark end offset. Both manual submissions and a same-checkpoint Spark restart were verified. Direct genuine Mode A, genuine recorded fallback and formal academic acceptance remain open. [Phase 1 results](docs/progress/PROJECT_STATUS.md#phase-1--bounded-genuine-mode-b-pilot) · [Test gates](docs/progress/TEST_PLAN.md#quality-gates-af)
 
 ## Wire contract
 
@@ -152,13 +155,13 @@ Omar covers both Kafka/infrastructure and Python/manual input within the four-pe
 
 ## Genuine-data and academic acceptance
 
-Keep genuine ingestion, capture and replay disabled until Seif records the relevant approval. The [decision log](docs/decisions/DECISION_LOG.md#open-decisions--m02-working-design) governs status and owners.
+The completed Mode B approval covered one bounded session. Keep genuine ingestion, capture and replay disabled until Seif records the relevant approval for the next operation. [Decision log](docs/decisions/DECISION_LOG.md#open-decisions--m02-working-design)
 
 | Decision | Remaining approval or evidence |
 |---|---|
-| D04 | Verify the authorized Jetstream endpoint, TLS, collection/envelope, disconnect and reconnect behavior. Run the ten-minute genuine source smoke and the Genuine Live Pilot through both modes. |
-| D08 | Approve source use, private live identity and HMAC handling, NiFi repository and provenance exposure, retention and access, and the minimized genuine capture/replay procedure. Approve the actual fallback artifact before replay. |
-| D05, D12, D13 | Obtain owner sign-off on C01 and its precision/privacy constraints. Reconcile Kafka/Spark cuts and concurrent manual input during genuine intake. Verify continuity, last-record outcomes, recovery and evidence packaging. |
+| D04 | Python receive-only source observation and the bounded Mode B publishing pilot passed. Direct verified NiFi WSS remains blocked. Genuine reconnect and source-gap recovery were outside the one-connection pilot. |
+| D08 | The Mode B pilot used an owner-only HMAC key, restricted Kafka storage and the approved retention for that session. Genuine capture, artifact approval and each genuine replay require separate decisions. NiFi repository and provenance exposure remain to be assessed for genuine Mode A. |
+| D05, D12, D13 | The Mode B run reconciled the Kafka/Spark cut, concurrent manual inputs, compatible Spark restart and graceful drain. Remaining work includes owner sign-off, genuine A/B evidence, unresolved failure cases and submission packaging. |
 | D01, D03, D09 | Complete independent Windows/WSL setup, legacy comparison, exact artifact and offline connector verification, and resource, cache, retention and soak evidence. |
 | D02 | Confirm the TA's Java 11 exception for NiFi. Seif approved Java 11 for NiFi and Java 21 for Kafka/Spark for technical execution. |
 | D06, D07 | Confirm the per-post percentage interpretation, console and output acceptance, preliminary Complete demonstration and separate Append evidence. |
