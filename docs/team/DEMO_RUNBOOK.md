@@ -54,7 +54,7 @@ Expect two exact C01 values in Kafka partition 0 at `[0,2)`. Set `SMOKE_TOPIC` b
 ```bash
 SMOKE_TOPIC='paste-the-printed-topic-here'
 RUN_ID="${SMOKE_TOPIC#bluesky-languages-test-}"
-"$SPARK_HOME/bin/spark-submit" --master 'local[2]' --driver-memory 1024m \
+"$SPARK_HOME/bin/spark-submit" --master 'local[*]' --driver-memory 1024m \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.1 \
   spark/src/main.py --profile test --run-id "$RUN_ID" \
   --reference-us 1796775000000000 --available-now

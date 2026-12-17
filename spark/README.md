@@ -7,7 +7,7 @@ One Spark application reads the shared C01 Kafka values for Mode A and Mode B. U
 Use WSL Bash from the checkout root. Set your Java 21, Spark and Python paths as in the [setup runbook](../docs/team/DEMO_RUNBOOK.md#1-prepare-the-wsl-checkout-and-tools). Set `RUN_ID` to the suffix after `bluesky-languages-test-` for an existing disposable topic and `REFERENCE_US` to its fixture clock or synthetic capture end.
 
 ```bash
-"$SPARK_HOME/bin/spark-submit" --master 'local[2]' --driver-memory 1024m \
+"$SPARK_HOME/bin/spark-submit" --master 'local[*]' --driver-memory 1024m \
   --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.1 \
   spark/src/main.py --profile test --run-id "$RUN_ID" \
   --reference-us "$REFERENCE_US" --available-now
@@ -34,7 +34,7 @@ ivy="${BLR_IVY_JARS:-$HOME/.ivy2.5.2/jars}"
 jars="$ivy/org.apache.spark_spark-sql-kafka-0-10_2.13-4.2.1.jar"
 jars="$jars,$ivy/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.2.1.jar"
 jars="$jars,$ivy/org.apache.kafka_kafka-clients-3.9.2.jar,$ivy/org.apache.commons_commons-pool2-2.13.1.jar"
-"$SPARK_HOME/bin/spark-submit" --master 'local[2]' --driver-memory 1024m --jars "$jars" \
+"$SPARK_HOME/bin/spark-submit" --master 'local[*]' --driver-memory 1024m --jars "$jars" \
   spark/src/main.py --profile test --run-id "$RUN_ID" \
   --reference-us "$REFERENCE_US" --available-now
 ```
@@ -61,6 +61,6 @@ With the broker ready, run the opt-in verifier from the merged checkout. The ver
 "$BLR_PY" tests/spark/integration_wp05.py --python-tree "$PWD"
 ```
 
-The integration utility creates only disposable synthetic topics and checkpoints. It exercises the actual Spark process, including a separate process for compatible checkpoint recovery, a separate Append run, and synthetic replay through WP04. It expects an available existing broker and does not stop it. Keep the test runtime and fixture artifacts private. Genuine input approvals and final academic acceptance of the output and packaging remain with the relevant owners.
+The integration utility creates only disposable synthetic topics and checkpoints. The Complete and checkpoint-resume runs use the academic `local[*]` master. The fresh-checkpoint, Append and replay checks use `local[2]` to bound their worker threads. The verifier checks the effective master in Spark's runtime event log. It expects an available existing broker and does not stop it. Keep the test runtime and fixture artifacts private. Genuine input approvals and final academic acceptance of the output and packaging remain with the relevant owners.
 
 [Spark 4.2.1 Kafka source options](https://spark.apache.org/docs/4.2.1/streaming/structured-streaming-kafka-integration.html) · [Structured Streaming checkpoint and output model](https://spark.apache.org/docs/4.2.1/streaming/additional-information.html)
