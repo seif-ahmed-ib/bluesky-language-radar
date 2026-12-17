@@ -31,6 +31,8 @@ For a reproducible local WebSocket server, broker integration and concurrent man
 
 The `live` entrypoint is gated by D04 and D08. Before any activation, Seif must record source approval, the verified endpoint and handling for the owner-only 32-byte live HMAC key outside the checkout. Use TLS with system trust. The adapter applies connection/read timeouts and bounded reconnect with backoff and jitter. Cursor resumption remains pending provider evidence. Restarting the Python process clears its in-memory deduplication cache. Keep the genuine lane disabled for synthetic verification.
 
+Seif approved 8,000 recent-result entries with a 120-second TTL for the bounded genuine Mode B pilot. This D09 approval covers cache configuration only. Pilot execution still requires separate approval, and full D09 acceptance remains open. The existing Windows CMD and WSL2 launch workflow uses the same commands and arguments.
+
 ## I03 capture and replay
 
 The Python capture command accepts a synthetic loopback source. It writes a private minimized JSONL and a separate `.manifest.json` under the ignored `data/fallback` tree. The sidecar records session, provenance, endpoint, start/end UTC microseconds, count, observed rate, minimization, SHA-256 and access/retention. Keep these local. Genuine capture still requires the D08 privacy policy, operational procedure and verified source behavior. A staged mock capture cannot satisfy academic fallback evidence.
@@ -52,7 +54,7 @@ Replay verifies capture bytes and physical line count against the sidecar before
 
 ## Delivery and repeatable checks
 
-The producer uses null keys, Kafka acknowledgements from the delivery callback, and broker idempotence with bounded native retries. A full local producer queue triggers at most three enqueue attempts for the already-admitted normalized record. Callback errors are treated as ambiguous persistence and counted without a blind resend. Pending records stay protected from eviction until a terminal callback or shutdown. A 100-entry, 120-second recent-result cache and the 32-entry pending bound are controlled trial values pending D09 sizing. They are local to one process/profile and separate the live, manual and recorded lanes. Application confirmation comes from the delivery callback. Exactly-once and loss-free recovery require stronger guarantees than this component provides.
+The producer uses null keys, Kafka acknowledgements from the delivery callback, and broker idempotence with bounded native retries. A full local producer queue triggers at most three enqueue attempts for the already-admitted normalized record. Callback errors are treated as ambiguous persistence and counted without a blind resend. The recent-result cache keeps 100 entries for `mock` and for either replay provenance, with the same 120-second TTL and oldest-result-first eviction as `live`. The separate 32-entry pending bound protects records until a terminal callback or shutdown. These caches are local to one process/profile and separate the live, manual and recorded lanes. Application confirmation comes from the delivery callback. Exactly-once and loss-free recovery require stronger guarantees than this component provides.
 
 ```bash
 "$BLR_PY" -m unittest discover -s tests/producer -p test_wp04.py -v

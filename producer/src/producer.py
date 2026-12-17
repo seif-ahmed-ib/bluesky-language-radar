@@ -30,8 +30,8 @@ from replay import (MAX_CAPTURE_BYTES, capture_path, check_minimized, manifest_p
 
 LIVE_TOPIC = PROJECT["topic"]
 DEFAULT_ENDPOINT = f"wss://jetstream2.us-east.bsky.network/subscribe?wantedCollections={COLLECTION}"
-# Controlled trial values. D09 production sizing needs measured rate and retention evidence.
 CACHE_CAPACITY = 100
+PILOT_CACHE_CAPACITY = 8_000  # D09 bounded genuine Mode B pilot only.
 CACHE_TTL = 120
 PENDING_LIMIT = 32
 BUFFER_ATTEMPTS = 3
@@ -381,6 +381,7 @@ async def run_capture(args, endpoint, stop):
 
 async def execute(args):
     stop = asyncio.Event()
+    genuine = args.mode == "live"
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(sig, stop.set)
@@ -398,7 +399,6 @@ async def execute(args):
             topic = isolated_topic(args.topic)
         print(f"Replay provenance={manifest['provenance']}; fixed reference_us={manifest['capture_end_us']}.", flush=True)
     else:
-        genuine = args.mode == "live"
         if genuine and os.environ.get("BLR_GENUINE_SOURCE_APPROVED") != "1":
             raise ValueError("Genuine live intake requires D04/D08 clearance. Use mock for synthetic testing.")
         endpoint = endpoint_url(args.endpoint, genuine)
@@ -411,7 +411,7 @@ async def execute(args):
 
     client = kafka_client()
     require_topic(client, topic)
-    publisher = Publisher(client, topic)
+    publisher = Publisher(client, topic, capacity=PILOT_CACHE_CAPACITY if genuine else CACHE_CAPACITY)
     try:
         if args.mode == "replay":
             await run_replay(lines, digest, manifest["capture_end_us"], args.rate, publisher, stop)

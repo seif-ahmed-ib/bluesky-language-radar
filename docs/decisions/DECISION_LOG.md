@@ -60,3 +60,7 @@ Defer or reject unjustified work. Record material decisions here. Use the [execu
 - Seif authorizes merging PR 4 as the working planning baseline before member sign-off. Affected-owner review continues during implementation.
 - D02: Java 11 for NiFi and Java 21 for Kafka and Spark are leader-approved for technical execution. Academic acceptance remains open.
 - Synthetic implementation may proceed. Formal M02 closure, academic approvals and genuine-data clearance remain pending.
+
+## D09 bounded Mode B pilot configuration — leader approval
+
+- Seif approved an 8,000-entry recent-result cache and the existing 120-second TTL for the bounded genuine Mode B pilot. Synthetic and replay capacities remain 100 entries. This decision authorizes implementation and synthetic verification of the cache setting. Pilot execution, genuine capture and genuine replay require separate approval. Full D09 acceptance remains open.
