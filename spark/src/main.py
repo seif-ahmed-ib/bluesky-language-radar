@@ -201,7 +201,7 @@ def run(args, profile, topic, offsets, checkpoint, output):
 
     # 1. Open a local Spark session with stable UTC and state partition settings.
     spark = (SparkSession.builder.appName("Bluesky Language Radar")
-             .master("local[2]").config("spark.sql.session.timeZone", "UTC")
+             .config("spark.sql.session.timeZone", "UTC")
              .config("spark.sql.shuffle.partitions", str(SHUFFLE_PARTITIONS))
              .config("spark.ui.enabled", "false").getOrCreate())
     spark.sparkContext.setLogLevel("WARN")

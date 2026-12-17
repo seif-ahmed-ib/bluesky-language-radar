@@ -108,8 +108,13 @@ def wait_progress(process, log, topic, end, timeout=85):
 
 
 @contextmanager
-def application(run, state, log, *, mode="complete", bounded=False):
-    command = [SPARK, "--master", "local[2]", "--driver-memory", "1024m", "--jars", cached_jars(), APP,
+def application(run, state, log, *, mode="complete", bounded=False, master="local[2]"):
+    # Keep routine fixture launches bounded and verify the running SparkContext's configuration.
+    events = log.with_suffix(".events")
+    events.mkdir()
+    command = [SPARK, "--master", master, "--driver-memory", "1024m", "--jars", cached_jars(),
+               "--conf", "spark.eventLog.enabled=true", "--conf", f"spark.eventLog.dir={events.as_uri()}",
+               "--conf", "spark.eventLog.rolling.enabled=false", "--conf", "spark.eventLog.compress=false", APP,
                "--profile", "test", "--run-id", run, "--reference-us", str(REFERENCE), "--runtime-root", state,
                "--mode", mode]
     if bounded:
@@ -145,6 +150,13 @@ def application(run, state, log, *, mode="complete", bounded=False):
                     raise
     if process.returncode != 0:
         raise AssertionError(f"Spark exit {process.returncode}.\n" + "\n".join(log.read_text(errors="replace").splitlines()[-30:]))
+    [event_log] = [path for path in events.iterdir() if path.is_file() and not path.name.startswith(".")]
+    with event_log.open(encoding="utf-8") as stream:
+        environment = next(event for event in map(json.loads, stream)
+                           if event["Event"] == "SparkListenerEnvironmentUpdate")
+    effective_master = environment["Spark Properties"]["spark.master"]
+    assert effective_master == master, (run, master, effective_master)
+    print(f"PASS effective Spark master for {run}: {effective_master}", flush=True)
 
 
 def rows(snapshot):
@@ -172,7 +184,7 @@ def complete_recovery(suffix, state, logs):
     end = publish(run, 0, [*fixture, *failures, wire(START + 70_000_000, "fr"),
                            wire(START + 60_000_000, "en", "fr")])
     expected_second = [(*UTC2, "en", 1, 2, 50.0), (*UTC2, "fr", 2, 2, 100.0)]
-    with application(run, state, log) as process:
+    with application(run, state, log, master="local[*]") as process:
         first = wait_progress(process, log, topic, end)
         cut(first, topic, 0, end, len(failures))
         snapshot = messages(log, "OUTPUT")[-1]
@@ -185,7 +197,7 @@ def complete_recovery(suffix, state, logs):
     prior = end
     end = publish(run, prior, [fixture[2]])  # A byte-equivalent delivered record counts again under C01.
     restart = logs / "restart.log"
-    with application(run, state, restart, bounded=True) as process:
+    with application(run, state, restart, bounded=True, master="local[*]") as process:
         after = wait_progress(process, restart, topic, end)
         cut(after, topic, prior, end)
     second, = messages(restart, "START")
