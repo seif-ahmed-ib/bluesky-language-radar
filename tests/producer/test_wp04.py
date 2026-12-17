@@ -1,5 +1,8 @@
 import asyncio
+from argparse import Namespace
+from contextlib import redirect_stdout
 import hashlib
+from io import StringIO
 import json
 from pathlib import Path
 import sys
@@ -13,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "producer/src"))
 
 from manual_input import build_submission, write_submission
-from producer import Publisher, endpoint_url, isolated_topic, pump_inbox, receive_live
+from producer import Publisher, endpoint_url, execute, isolated_topic, pump_inbox, receive_live
 from records import (COLLECTION, Rejected, live_identity, manual_record, normalize_languages,
                      parse_object, provider_record, require_time, wire_record)
 from replay import check_minimized, manifest_path, minimized, new_manifest, read_capture, save_capture
@@ -169,6 +172,35 @@ class Admission(unittest.TestCase):
         self.assertTrue(publisher.failed())
         self.assertEqual(len(self.client.messages), 1)
 
+    def test_pilot_capacity_and_ttl_exclude_pending_records(self):
+        publisher = self.new(capacity=8_000)
+        wire = wire_record(123, ["ar"], "live")
+        pending = lambda: ("pending", wire, 0, 0)
+        publisher.accept(pending)
+        for index in range(8_001):
+            identity = f"fixture-{index}"
+            publisher.accept(lambda: (identity, wire, 0, 0))
+            publisher.complete(("live", identity), "acknowledged")
+
+        self.assertEqual(len(publisher.recent), 8_000)
+        self.assertEqual(publisher.counts["cache_evicted"], 1)
+        self.assertEqual(next(iter(publisher.recent)), ("live", "fixture-1"))
+        self.now = 119.999
+        publisher.expire()
+        self.assertEqual(publisher.counts["cache_expired"], 0)
+        self.now = 120
+        publisher.expire()
+        self.assertEqual(publisher.counts["cache_expired"], 8_000)
+        self.assertFalse(publisher.recent)
+
+        publisher.accept(pending)
+        self.assertEqual(publisher.counts["duplicate_pending"], 1)
+        for index in range(32):
+            publisher.accept(lambda: (f"pending-{index}", wire, 0, 0))
+        self.assertIn(("live", "pending"), publisher.pending)
+        self.assertEqual(len(publisher.pending), 32)
+        self.assertEqual(publisher.counts["pending_classification"], 1)
+
     def test_buffer_full_exhaustion_is_definite(self):
         publisher = self.new(full=3)
         publisher.accept(lambda: provider_record(post(), "live", REFERENCE, secret=SECRET))
@@ -280,6 +312,67 @@ class Files(unittest.TestCase):
             path.unlink()  # The gate must reject before attempting to open the capture.
             with self.assertRaisesRegex(ValueError, "D08 clearance"):
                 read_capture(path)
+
+
+class Profiles(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.environment = {}
+        self.enterContext(patch("producer.os.environ", self.environment))
+        self.enterContext(patch.object(asyncio.get_running_loop(), "add_signal_handler"))
+        self.enterContext(redirect_stdout(StringIO()))
+        self.client = self.enterContext(patch("producer.kafka_client"))
+        self.client.return_value.flush.return_value = 0
+        self.enterContext(patch("producer.require_topic"))
+        self.secret = self.enterContext(patch("producer.read_secret", return_value=SECRET))
+        self.live = self.enterContext(patch("producer.run_live", new_callable=AsyncMock))
+        self.replay = self.enterContext(patch("producer.run_replay", new_callable=AsyncMock))
+        self.capture = self.enterContext(patch("producer.run_capture", new_callable=AsyncMock))
+
+    async def test_live_and_mock_capacity(self):
+        self.environment["BLR_GENUINE_SOURCE_APPROVED"] = "1"  # Unit stub with the entire I/O path mocked.
+        cases = (("live", f"wss://source.invalid/?wantedCollections={COLLECTION}", 8_000),
+                 ("mock", "ws://127.0.0.1:8765", 100))
+        for mode, endpoint, expected in cases:
+            with self.subTest(mode=mode):
+                args = Namespace(mode=mode, endpoint=endpoint, topic="bluesky-languages-test-cache", run_id="cache")
+                self.assertEqual(await execute(args), 0)
+                publisher = self.live.await_args.args[1]
+                self.assertEqual((publisher.capacity, publisher.ttl), (expected, 120))
+
+    async def test_both_replay_provenances_and_genuine_gate(self):
+        data = b"{}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cache.jsonl"
+            manifest = new_manifest("cache", "ws://127.0.0.1:1", REFERENCE - 1, REFERENCE, 1, data)
+            save_capture(path, data, manifest)
+            with patch("producer.capture_path", return_value=path):
+                args = Namespace(mode="replay", input=path, topic="bluesky-languages-test-cache", rate=10)
+                self.assertEqual(await execute(args), 0)
+                publisher = self.replay.await_args.args[4]
+                self.assertEqual((publisher.capacity, publisher.ttl), (100, 120))
+
+                manifest_path(path).write_text(json.dumps({**manifest, "provenance": "genuine"}))
+                args.topic = None
+                with self.assertRaisesRegex(ValueError, "D08 clearance"):
+                    await execute(args)
+                self.assertEqual(self.client.call_count, 1)
+                self.assertEqual(self.replay.await_count, 1)
+
+                self.environment["BLR_GENUINE_REPLAY_APPROVED"] = "1"
+                self.assertEqual(await execute(args), 0)
+                publisher = self.replay.await_args.args[4]
+                self.assertEqual((publisher.capacity, publisher.ttl), (100, 120))
+
+    async def test_unapproved_live_and_remote_capture_fail_before_io(self):
+        endpoint = f"wss://source.invalid/?wantedCollections={COLLECTION}"
+        with self.assertRaisesRegex(ValueError, "D04/D08 clearance"):
+            await execute(Namespace(mode="live", endpoint=endpoint))
+        with self.assertRaisesRegex(ValueError, "literal loopback"):
+            await execute(Namespace(mode="capture", endpoint=endpoint))
+        self.client.assert_not_called()
+        self.secret.assert_not_called()
+        self.live.assert_not_awaited()
+        self.capture.assert_not_awaited()
 
 
 class SourceBudget(unittest.IsolatedAsyncioTestCase):
