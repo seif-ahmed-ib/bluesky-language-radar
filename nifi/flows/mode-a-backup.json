@@ -3549,12 +3549,12 @@
           "instanceIdentifier": "750b48fd-01a2-1000-2831-f626f6b90c71"
         },
         "destination": {
-          "id": "3f9c078e-f9e5-3c77-a3db-05c9ab15cb3c",
-          "type": "PROCESSOR",
+          "id": "a83a83b7-ab17-3c33-b09f-9f95632a5145",
+          "type": "FUNNEL",
           "groupId": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8",
-          "name": "Release terminal manual claim",
+          "name": "Funnel",
           "comments": "",
-          "instanceIdentifier": "750b4927-01a2-1000-046e-d2daa09f6d14"
+          "instanceIdentifier": "836209a2-01a2-1000-916c-182dc2ef35e7"
         },
         "labelIndex": 1,
         "zIndex": 0,
@@ -3856,12 +3856,12 @@
           "instanceIdentifier": "750b48eb-01a2-1000-d8de-b79981abf787"
         },
         "destination": {
-          "id": "3f9c078e-f9e5-3c77-a3db-05c9ab15cb3c",
-          "type": "PROCESSOR",
+          "id": "a83a83b7-ab17-3c33-b09f-9f95632a5145",
+          "type": "FUNNEL",
           "groupId": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8",
-          "name": "Release terminal manual claim",
+          "name": "Funnel",
           "comments": "",
-          "instanceIdentifier": "750b4927-01a2-1000-046e-d2daa09f6d14"
+          "instanceIdentifier": "836209a2-01a2-1000-916c-182dc2ef35e7"
         },
         "labelIndex": 1,
         "zIndex": 0,
@@ -4094,12 +4094,12 @@
           "instanceIdentifier": "750b4905-01a2-1000-b278-0747df134990"
         },
         "destination": {
-          "id": "3f9c078e-f9e5-3c77-a3db-05c9ab15cb3c",
-          "type": "PROCESSOR",
+          "id": "a83a83b7-ab17-3c33-b09f-9f95632a5145",
+          "type": "FUNNEL",
           "groupId": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8",
-          "name": "Release terminal manual claim",
+          "name": "Funnel",
           "comments": "",
-          "instanceIdentifier": "750b4927-01a2-1000-046e-d2daa09f6d14"
+          "instanceIdentifier": "836209a2-01a2-1000-916c-182dc2ef35e7"
         },
         "labelIndex": 1,
         "zIndex": 0,
@@ -4197,12 +4197,12 @@
           "instanceIdentifier": "750b48f4-01a2-1000-5990-a48a7f25bdf8"
         },
         "destination": {
-          "id": "3f9c078e-f9e5-3c77-a3db-05c9ab15cb3c",
-          "type": "PROCESSOR",
+          "id": "a83a83b7-ab17-3c33-b09f-9f95632a5145",
+          "type": "FUNNEL",
           "groupId": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8",
-          "name": "Release terminal manual claim",
+          "name": "Funnel",
           "comments": "",
-          "instanceIdentifier": "750b4927-01a2-1000-046e-d2daa09f6d14"
+          "instanceIdentifier": "836209a2-01a2-1000-916c-182dc2ef35e7"
         },
         "labelIndex": 1,
         "zIndex": 0,
@@ -5069,10 +5069,55 @@
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
         "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
+      },
+      {
+        "identifier": "640fbfef-0424-368c-983e-94cf751ace08",
+        "instanceIdentifier": "83620c85-01a2-1000-72d0-cfcbccf37a91",
+        "source": {
+          "id": "a83a83b7-ab17-3c33-b09f-9f95632a5145",
+          "type": "FUNNEL",
+          "groupId": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8",
+          "name": "Funnel",
+          "comments": "",
+          "instanceIdentifier": "836209a2-01a2-1000-916c-182dc2ef35e7"
+        },
+        "destination": {
+          "id": "3f9c078e-f9e5-3c77-a3db-05c9ab15cb3c",
+          "type": "PROCESSOR",
+          "groupId": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8",
+          "name": "Release terminal manual claim",
+          "comments": "",
+          "instanceIdentifier": "750b4927-01a2-1000-046e-d2daa09f6d14"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          ""
+        ],
+        "backPressureObjectThreshold": 100,
+        "backPressureDataSizeThreshold": "8 MB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
       }
     ],
     "labels": [],
-    "funnels": [],
+    "funnels": [
+      {
+        "identifier": "a83a83b7-ab17-3c33-b09f-9f95632a5145",
+        "instanceIdentifier": "836209a2-01a2-1000-916c-182dc2ef35e7",
+        "position": {
+          "x": 3050.0,
+          "y": 1000.0
+        },
+        "componentType": "FUNNEL",
+        "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
+      }
+    ],
     "controllerServices": [
       {
         "identifier": "442c23f0-66d0-3fce-a3df-d8f772c026a9",
