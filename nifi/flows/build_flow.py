@@ -111,14 +111,16 @@ def build(api, name, parameters):
         services[key] = result["id"]
         return result["id"]
 
-    def edge(src, destinations, *relationships, limit=100):
-        dest_id, dest_type = (hold, "OUTPUT_PORT") if destinations == "hold" else (processors[destinations], "PROCESSOR")
-        payload = {"source": {"id": processors[src], "type": "PROCESSOR", "groupId": group},
-                   "destination": {"id": dest_id, "type": dest_type, "groupId": group},
+    def connectable(key):
+        identifier, kind = special_endpoints[key] if key in special_endpoints else (processors[key], "PROCESSOR")
+        return {"id": identifier, "type": kind, "groupId": group}
+
+    def edge(src, destination, *relationships, limit=100):
+        payload = {"source": connectable(src), "destination": connectable(destination),
                    "selectedRelationships": relationships, "backPressureObjectThreshold": limit,
                    "backPressureDataSizeThreshold": "8 MB", "flowFileExpiration": "0 sec", "zIndex": 0}
         connected = api.call(parent + "/connections", entity(payload))
-        connections[f"{src}:{destinations}"] = connected["id"]
+        connections[f"{src}:{destination}"] = connected["id"]
 
     def script(key, name, script_name, x, y, props, auto=()):
         proc(key, name, "ExecuteGroovyScript", x, y,
@@ -259,6 +261,8 @@ def build(api, name, parameters):
            {"Task": "cleanup", "ReadyDir": "#{Manual ready}",
             "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"}, auto=("success",))
     hold = api.call(parent + "/output-ports", entity({"name": "Hold for operator reconciliation", "position": {"x": 4920, "y": 1030}}))["id"]
+    terminal = api.call(parent + "/funnels", entity({"position": {"x": 3050, "y": 1000}}))["id"]
+    special_endpoints = {"hold": (hold, "OUTPUT_PORT"), "terminal": (terminal, "FUNNEL")}
 
     for key, lane in (("mock", "live_lane"), ("genuine", "genuine_lane")):
         edge(key, lane, "text message", "binary message")
@@ -292,11 +296,12 @@ def build(api, name, parameters):
                 "manifest", "archive_manifest"):
         edge(key, "adapter_failure", "failure")
     for key in ("filtered", "invalid", "duplicate", "acknowledged"):
-        edge(key, "cleanup", "success")
+        edge(key, "terminal", "success")
+    edge("terminal", "cleanup")
     for key in ("publish_failed", "pending_classification", "source_failure", "adapter_failure"):
         edge(key, "hold", "success")
     return {"root": root, "group": group, "processors": processors, "services": services,
-            "connections": connections, "hold": hold}
+            "connections": connections, "terminal": terminal, "hold": hold}
 
 
 def export(api, group, output):

@@ -149,15 +149,22 @@ def import_for_test(api, name, params, path):
 
     proc_ids = imported_ids(processors, template["processors"], "processors")
     service_ids = imported_ids(services, template["services"], "controller-services")
-    hold = api.call(parent + "/output-ports")["outputPorts"][0]["id"]
-    proc_keys = {pid: key for key, pid in (proc_ids | {"hold": hold}).items()}
+    [hold] = api.call(parent + "/output-ports")["outputPorts"]
+    [terminal] = api.call(parent + "/funnels")["funnels"]
+    hold, terminal = hold["id"], terminal["id"]
+    proc_keys = {pid: key for key, pid in (proc_ids | {"hold": hold, "terminal": terminal}).items()}
     links = {}
     for item in api.call(parent + "/connections")["connections"]:
         link = item["component"]
         key = f"{proc_keys[link['source']['id']]}:{proc_keys[link['destination']['id']]}"
+        original = api.call(f"/connections/{template['connections'][key]}")["component"]
+        assert link.get("selectedRelationships", []) == original.get("selectedRelationships", []), key
+        for field in ("backPressureObjectThreshold", "backPressureDataSizeThreshold", "flowFileExpiration"):
+            assert link[field] == original[field], (key, field)
         links[key] = item["id"]
     assert links.keys() == template["connections"].keys()
     print(f"PASS actual stopped sanitized export/import: {len(proc_ids)} processors, {len(links)} connections, "
+          "one native Funnel, one Hold port, unchanged imported queue bounds, "
           f"{len(service_ids)} disabled controller services and disabled genuine source.", flush=True)
     return {"group": group, "processors": proc_ids, "services": service_ids, "connections": links, "hold": hold}
 
@@ -235,7 +242,8 @@ async def main(args):
         assert wait_until(lambda: latest(topic) == (0, 0), "new topic")
 
     events = [json.dumps(provider(case["identity"], case["langs"], case["operation"])) for case in VECTORS["attempts"]]
-    events += [b"\xff", '{"kind":"commit","kind":"commit"}', '{"kind":"identity","time_us":[]}',
+    events.insert(1, b"\xff")
+    events += ['{"kind":"commit","kind":"commit"}', '{"kind":"identity","time_us":[]}',
                '{"kind":"commit","commit":{"collection":"app.bsky.feed.post","operation":"create"},"time_us":"bad"}']
     continue_a = asyncio.Event()
     a_done = asyncio.Event()
@@ -283,7 +291,7 @@ async def main(args):
             wait_until(lambda: api.call(f"/controller-services/{ids['services']['mock']}")["component"]["state"] == "ENABLED",
                        "Jetty service enabled")
             for name, pid in ids["processors"].items():
-                if name not in {"publish", "genuine", "replay", "mock"}:
+                if name not in {"cleanup", "publish", "genuine", "replay", "mock"}:
                     set_state(api, "processors", pid, "RUNNING")
             set_state(api, "processors", ids["processors"]["mock"], "RUNNING")
             queued = await asyncio.to_thread(wait_until, lambda: (
@@ -300,6 +308,20 @@ async def main(args):
             event_time = int(re.search(r"UTC epoch us (\d+)", cli.stdout)[1])
             manual_wire = {"schema_version": 1, "event_time_us": event_time, "languages": ["ja", "pt"], "source_mode": "manual"}
             await offset(topics["a"], 4)
+            outlet = ids["connections"]["terminal:cleanup"]
+            await asyncio.to_thread(wait_until, lambda: queue_count(api, outlet) == 11,
+                                    "all four dispositions queued behind the stalled cleanup")
+            stalled = counters(api) - before
+            assert all(stalled[key] == value for key, value in
+                       {"invalid": 3, "filtered": 3, "duplicate": 1, "acknowledged": 4}.items()), stalled
+            assert len(list((manual.parent / "pending").glob("*.json"))) == 1
+            set_state(api, "processors", ids["processors"]["cleanup"], "RUNNING")
+            await asyncio.to_thread(wait_until, lambda: queue_count(api, outlet) == 0 and
+                                    not list((manual.parent / "pending").glob("*.json")),
+                                    "Funnel outlet drain and manual claim removal")
+            assert latest(topics["a"]) == (0, 4)
+            print("PASS cleanup stall: 11 terminal records queued, including one retained manual claim; "
+                  "queue and pending claim drained with Kafka unchanged at [0,4).", flush=True)
             continue_a.set()
             await asyncio.wait_for(a_done.wait(), timeout=5)
             await offset(topics["a"], 5)
