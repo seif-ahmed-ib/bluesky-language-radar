@@ -2,7 +2,7 @@
 
 ## Phase 3 — G01 relay candidate
 
-The isolated WSL TLS checks passed with the Ubuntu HAProxy 2.8.30 package, stock NiFi 1.28.1 and Java 11. Stock `ConnectWebSocket` delivered one exact synthetic text FlowFile through the mTLS loopback relay. A CA-trusted upstream certificate for the wrong hostname produced no HTTP upgrade and no text FlowFile. These checks support a relay candidate. G01, academic acceptance of the TLS boundary, and genuine activation remain open. [Implementation and acceptance plan](../../nifi/relay/README.md)
+The isolated WSL TLS checks passed with the Ubuntu HAProxy 2.8.30 package, stock NiFi 1.28.1 and Java 11. Stock `ConnectWebSocket` delivered one exact synthetic text FlowFile through the mTLS loopback relay. A CA-trusted upstream certificate for the wrong hostname produced no HTTP upgrade and no text FlowFile. The focused local checks also passed. NiFi refused a replacement relay leaf with the same subject and IP SAN, and HAProxy refused a client certificate with the expected subject and an unauthorized key. G01, academic acceptance of the TLS boundary, and genuine activation remain open. [Implementation, acceptance and five-CMD activation plan](../../nifi/relay/README.md)
 
 ## Phase 2 — Genuine minimized capture and recorded replay
 

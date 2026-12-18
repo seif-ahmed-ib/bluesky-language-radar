@@ -90,8 +90,8 @@ def set_state(call, resource, wanted):
     wait_for(lambda: call(resource)["component"]["state"] == wanted, f"{resource} did not reach {wanted}")
 
 
-def native_case(call, root, directory, tls_properties, port, server, expect_message):
-    output = directory / ("positive" if expect_message else "negative")
+def native_case(call, root, directory, tls_properties, port, server, expect_message, unpinned_log=None):
+    output = directory / ("unpinned" if unpinned_log else "positive" if expect_message else "negative")
     output.mkdir()
     group = call(f"/process-groups/{root}/process-groups", entity({"name": "G01 " + output.name, "position": {"x": 0, "y": 0}}))["id"]
     parent = f"/process-groups/{group}"
@@ -119,10 +119,17 @@ def native_case(call, root, directory, tls_properties, port, server, expect_mess
               (f"/controller-services/{client}", "ENABLED", "DISABLED"),
               (f"/processors/{sink}", "RUNNING", "STOPPED"), (f"/processors/{read}", "RUNNING", "STOPPED")]
     active = []
+    start = unpinned_log.stat().st_size if unpinned_log else 0
     try:
         for resource, enabled, disabled in states:
             set_state(call, resource, enabled)
             active.append((resource, disabled))
+        if unpinned_log:
+            wait_for(lambda: b"Path does not chain with any of the trust anchors" in unpinned_log.read_bytes()[start:],
+                     "NiFi did not record a PKIX rejection for the replacement relay leaf")
+            assert not server.names and not server.requests and not list(output.iterdir())
+            print("PASS stock NiFi rejected the replacement relay leaf with the same IP SAN; no upstream connection or text FlowFile")
+            return
         wait_for(lambda: server.names, "NiFi did not reach the HAProxy upstream TLS handshake")
         assert all(name == HOST for name in server.names)
         if expect_message:
@@ -145,6 +152,8 @@ def main():
     for name in ("haproxy", "keytool", "admin-ca", "admin-cert", "admin-key"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--api", required=True)
+    parser.add_argument("--unpinned-relay-log", type=Path,
+                        help="Run only the replacement-leaf case; supply the disposable nifi-app.log")
     args = parser.parse_args()
     call = api(args)
     root = empty_root(call)
@@ -153,6 +162,11 @@ def main():
         directory = Path(temporary)
         certificates(directory)
         props = nifi_stores(directory, args.keytool)
+        if args.unpinned_relay_log:
+            with upstream(directory, "good", ssl.TLSVersion.TLSv1_3) as server:
+                with relay(directory, args.haproxy, server.server_address[1], certificate="relay-alternate") as port:
+                    native_case(call, root, directory, props, port, server, False, args.unpinned_relay_log)
+            return
         for cert, expected in (("good", True), ("other-name", False)):
             with upstream(directory, cert, ssl.TLSVersion.TLSv1_3) as server:
                 with relay(directory, args.haproxy, server.server_address[1]) as port:

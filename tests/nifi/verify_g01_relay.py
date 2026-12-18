@@ -28,9 +28,9 @@ def run(*command):
 
 
 def certificates(directory):
-    def root(name, extensions):
+    def root(name, extensions, subject=None):
         run("openssl", "req", "-new", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
-            "-subj", f"/CN={name}", "-keyout", directory / f"{name}.key",
+            "-subj", f"/CN={subject or name}", "-keyout", directory / f"{name}.key",
             "-out", directory / f"{name}.pem", *extensions)
 
     def leaf(name, ca, hostname, serial):
@@ -51,11 +51,14 @@ def certificates(directory):
         ("other-ca", "untrusted", HOST, 3), ("rotated", "trusted", HOST, 4),
     ):
         leaf(name, ca, hostname, serial)
-    root("relay", ["-addext", "basicConstraints=critical,CA:FALSE", "-addext", "extendedKeyUsage=serverAuth",
-                   "-addext", "subjectAltName=IP:127.0.0.1"])
-    root("nifi", ["-addext", "basicConstraints=critical,CA:FALSE", "-addext", "extendedKeyUsage=clientAuth"])
-    (directory / "relay-bundle.pem").write_bytes((directory / "relay.pem").read_bytes() +
-                                                 (directory / "relay.key").read_bytes())
+    for name in ("relay", "relay-alternate"):
+        root(name, ["-addext", "basicConstraints=critical,CA:FALSE", "-addext", "extendedKeyUsage=serverAuth",
+                    "-addext", "subjectAltName=IP:127.0.0.1"], subject="relay")
+        (directory / f"{name}-bundle.pem").write_bytes((directory / f"{name}.pem").read_bytes() +
+                                                       (directory / f"{name}.key").read_bytes())
+    for name in ("nifi", "unauthorized-client"):
+        root(name, ["-addext", "basicConstraints=critical,CA:FALSE", "-addext", "extendedKeyUsage=clientAuth"],
+             subject="nifi")
 
 
 class SyntheticServer(socketserver.ThreadingTCPServer):
@@ -110,12 +113,12 @@ def upstream(directory, certificate, version, redirect=False):
 
 
 @contextmanager
-def relay(directory, binary, upstream_port):
+def relay(directory, binary, upstream_port, certificate="relay"):
     with socket.socket() as reserved:
         reserved.bind(("127.0.0.1", 0))
         port = reserved.getsockname()[1]
     values = {
-        "RELAY_PORT": port, "RELAY_CERT": directory / "relay-bundle.pem",
+        "RELAY_PORT": port, "RELAY_CERT": directory / f"{certificate}-bundle.pem",
         "NIFI_CLIENT_CERT": directory / "nifi.pem", "UPSTREAM_ADDRESS": f"127.0.0.1:{upstream_port}",
         "UPSTREAM_CA": directory / "trusted.pem", "UPSTREAM_NAME": HOST,
     }
@@ -147,10 +150,10 @@ def relay(directory, binary, upstream_port):
                 process.wait(timeout=10)
 
 
-def request(directory, port, target=TARGET, *, client=True, method="GET", upgrade=True, trust="relay.pem"):
+def request(directory, port, target=TARGET, *, client="nifi", method="GET", upgrade=True, trust="relay.pem"):
     context = ssl.create_default_context(cafile=str(directory / trust))
     if client:
-        context.load_cert_chain(directory / "nifi.pem", directory / "nifi.key")
+        context.load_cert_chain(directory / f"{client}.pem", directory / f"{client}.key")
     connection = http.client.HTTPSConnection("127.0.0.1", port, context=context, timeout=5)
     headers = {"Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Key": "MDEyMzQ1Njc4OWFiY2RlZg==",
                "Sec-WebSocket-Version": "13"} if upgrade else {}
@@ -200,17 +203,35 @@ def test_relay(directory, binary):
             print("PASS upstream redirect blocked")
 
 
+def test_unauthorized_client(directory, binary):
+    with upstream(directory, "good", ssl.TLSVersion.TLSv1_3) as server:
+        with relay(directory, binary, server.server_address[1]) as port:
+            try:
+                request(directory, port, client="unauthorized-client")
+            except ssl.SSLError as error:
+                assert error.reason == "TLSV1_ALERT_UNKNOWN_CA", error.reason
+            else:
+                raise AssertionError("HAProxy accepted an unauthorized certificate with the expected client subject")
+            assert not server.names and not server.requests
+            print("PASS HAProxy rejected a different client key for the same subject with unknown_ca; no upstream TLS or HTTP")
+
+
 def main():
     if not __debug__:
         raise RuntimeError("Run the G01 verification with assertions enabled")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--haproxy", type=Path, required=True)
+    parser.add_argument("--unauthorized-client-only", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="blr-g01-") as temporary:
         directory = Path(temporary)
         certificates(directory)
-        test_relay(directory, args.haproxy.resolve(strict=True))
+        binary = args.haproxy.resolve(strict=True)
+        if args.unauthorized_client_only:
+            test_unauthorized_client(directory, binary)
+        else:
+            test_relay(directory, binary)
 
 
 if __name__ == "__main__":
