@@ -13,6 +13,7 @@ flowchart LR
     B["Mode B · Python<br/>Validate, normalize, bounded dedup"] --> K
     K["Local Kafka · C01 v1, null key<br/>One partition, replication factor 1"] --> S
     S["Spark · strict validation<br/>UTC event-time windows and per-post shares"] --> O["Console and local aggregate/progress evidence"]
+    O -.-> D["Optional loopback dashboard<br/>Read-only aggregate files"]
     S -.-> C["Local checkpoint · offsets and state"]
 ```
 

@@ -33,6 +33,8 @@ Bluesky Language Radar is a streaming data engineering project that measures the
 
 Both ingestion paths validate and normalize language tags, then deduplicate with private identities at ingress. Spark computes one contribution per distinct language tag on each accepted post.
 
+The optional local dashboard displays Spark’s existing aggregates and includes an offline synthetic demo. [Dashboard setup and CMD launch](dashboard/README.md)
+
 ## Architecture
 
 ```mermaid

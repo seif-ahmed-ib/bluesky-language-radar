@@ -168,7 +168,7 @@ def output_batch(batch, batch_id, output, profile, mode):
               f"{row['count']}/{row.posts} posts | {row.share_percent:.2f}%", flush=True)
 
 
-def report_progress(query, output, previous):
+def report_progress(query, output, previous, dashboard_metrics=False):
     for item in query.recentProgress:
         progress = json.loads(item.json)
         batch = progress["batchId"]
@@ -192,6 +192,11 @@ def report_progress(query, output, previous):
                    "removed_state_rows": sum(row["numRowsRemoved"] for row in state)}
         write_json(output / "progress.json", summary)
         emit("PROGRESS", summary)
+        if dashboard_metrics:
+            write_json(output / "dashboard-progress.json", {
+                "batch": batch, "time_utc": progress["timestamp"], "end": processed_end,
+                "latest": offsets("latestOffset"),
+            })
         previous = position
     return previous
 
@@ -256,14 +261,14 @@ def run(args, profile, topic, offsets, checkpoint, output):
                        "query_id": query.id, "run_id": query.runId})
         while query.isActive and not stop_requested:
             query.awaitTermination(0.25)
-            previous = report_progress(query, output, previous)
+            previous = report_progress(query, output, previous, args.dashboard_metrics)
         if stop_requested and query.isActive:
             deadline = time.monotonic() + 30
             while query.isActive and query.status["isTriggerActive"] and time.monotonic() < deadline:
                 query.awaitTermination(0.25)
             query.stop()
         query.awaitTermination(0.25)
-        report_progress(query, output, previous)
+        report_progress(query, output, previous, args.dashboard_metrics)
         progress_file = output / "progress.json"
         last = json.loads(progress_file.read_text()) if progress_file.exists() else {}
         emit("STOP", {"profile": profile, "batch": last.get("batch"), "processed_end": last.get("end")})
@@ -280,6 +285,7 @@ def main():
     cli.add_argument("--mode", choices=("complete", "append"), default="complete")
     cli.add_argument("--reference-us", type=int, help="fixed UTC reference for replay and test profiles")
     cli.add_argument("--available-now", action="store_true", help="process the currently available finite cut")
+    cli.add_argument("--dashboard-metrics", action="store_true", help="write an optional aggregate-only offset sidecar")
     cli.add_argument("--runtime-root", type=Path, default=SPARK_ROOT)
     args = cli.parse_args()
     os.umask(0o077)
