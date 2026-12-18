@@ -1,5 +1,9 @@
 # Project status
 
+## Phase 3 — G01 relay candidate
+
+The isolated WSL TLS checks passed with the Ubuntu HAProxy 2.8.30 package, stock NiFi 1.28.1 and Java 11. Stock `ConnectWebSocket` delivered one exact synthetic text FlowFile through the mTLS loopback relay. A CA-trusted upstream certificate for the wrong hostname produced no HTTP upgrade and no text FlowFile. The focused local checks also passed. NiFi refused a replacement relay leaf with the same subject and IP SAN, and HAProxy refused a client certificate with the expected subject and an unauthorized key. G01, academic acceptance of the TLS boundary, and genuine activation remain open. [Implementation, acceptance and five-CMD activation plan](../../nifi/relay/README.md)
+
 ## Phase 2 — Genuine minimized capture and recorded replay
 
 On 2026-12-17 to 2026-12-18 the operator completed one bounded minimized capture and sequential recorded replay through NiFi 1.28.1 and Python at tested implementation `750e7eced7c8282f21013f1d1544a42d0c070ab8`. The capture used verified TLS 1.3 for 23.310 seconds and sealed 1,000 eligible records from 1,791 received frames. Both adapter approvals were bound to the same sealed JSONL and manifest and were consumed. The private retention review was recorded before its 24-hour deadline.

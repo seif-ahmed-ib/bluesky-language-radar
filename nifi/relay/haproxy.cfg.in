@@ -1,0 +1,26 @@
+# Render private certificate paths and the approved upstream before use.
+defaults
+    mode http
+    timeout connect 5s
+    timeout client 10s
+    timeout server 10s
+    timeout http-request 5s
+    timeout tunnel 60s
+    retries 0
+
+frontend nifi_websocket
+    bind 127.0.0.1:@RELAY_PORT@ ssl crt @RELAY_CERT@ ca-file @NIFI_CLIENT_CERT@ verify required ssl-min-ver TLSv1.2 alpn http/1.1
+    acl allowed_method method GET
+    acl allowed_target url -m str /subscribe?wantedCollections=app.bsky.feed.post
+    acl websocket_upgrade req.hdr(Upgrade) -i websocket
+    acl connection_upgrade req.hdr(Connection) -i upgrade
+    http-request deny unless allowed_method allowed_target websocket_upgrade connection_upgrade
+    http-request set-header Host @UPSTREAM_NAME@
+    http-request del-header Authorization
+    http-request del-header Proxy-Authorization
+    http-request del-header Cookie
+    default_backend verified_websocket
+
+backend verified_websocket
+    http-response deny deny_status 502 if { status 300:399 }
+    server upstream @UPSTREAM_ADDRESS@ ssl verify required ca-file @UPSTREAM_CA@ sni str(@UPSTREAM_NAME@) verifyhost @UPSTREAM_NAME@ ssl-min-ver TLSv1.2 alpn http/1.1 no-ssl-reuse
