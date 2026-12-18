@@ -1,13 +1,13 @@
 # Test plan — preserved IDs with M02 acceptance extensions
-This table preserves the original planning baseline and records scoped Phase 1 results where applicable. Earlier synthetic evidence is indexed in the [project status](PROJECT_STATUS.md). T01–T06 map to the official checklist. Historical test-count reconciliation remains open.
+This table preserves the original planning baseline and records scoped Phase 1 and Phase 2 results. Earlier synthetic evidence is indexed in the [project status](PROJECT_STATUS.md). T01–T06 map to the official checklist. Historical test-count reconciliation remains open.
 
 | ID | Owner | Action / evidence | Status |
 |---|---|---|---|
 | T01 | N/P | 10-minute real NiFi source; first queue and sanitized provenance, shape/rate/reconnect | PARTIAL · Python source observation passed; direct genuine NiFi evidence blocked by G01 |
 | T02 | N/P | Known input; kept/rejected by reason including create-only | NOT RUN |
-| T03 | K/N | Isolated topic; exact NiFi-to-consumer count after drain | NOT RUN |
-| T04 | N/S/L | Genuine minimized NiFi replay; independent expected windows/shares | NOT RUN |
-| T05 | K/N/S | Restart NiFi and Spark same profile/checkpoint; resumed offsets/state | NOT RUN |
+| T03 | K/N | Isolated topic; exact NiFi-to-consumer count after drain | PASS · Phase 2 recorded replay, 1,000 acknowledged and independently read at `[0, 1000)` |
+| T04 | N/S/L | Genuine minimized NiFi replay; independent expected windows/shares | PASS · 1,000 genuine recorded values and 25 Complete-mode rows matched the oracle at `750e7eced7c8282f21013f1d1544a42d0c070ab8` |
+| T05 | K/N/S | Restart NiFi and Spark same profile/checkpoint; resumed offsets/state | PARTIAL · Phase 2 preserved the Kafka cut and Spark checkpoint across cold resume; NiFi live restart and the full fault matrix remain open |
 | T06 | N/L | Small queue threshold; stop downstream, start upstream, resume/drain | NOT RUN |
 | T07 | N/K/S | A live end-to-end | NOT RUN |
 | T08 | P/K/S | B live end-to-end | PASS · bounded genuine B at `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15` |
@@ -21,11 +21,11 @@ This table preserves the original planning baseline and records scoped Phase 1 r
 | T16 | N/P | Missing/empty/invalid langs | NOT RUN |
 | T17 | N/P/S | Malformed JSON and independent mutants | NOT RUN |
 | T18 | S | Watermark closure/late event | NOT RUN |
-| T19 | N/P/S | Offline genuine replay both paths | NOT RUN |
-| T20 | S/K | Checkpoint resume | PASS · genuine B Spark resumed at 10,865; query identity preserved |
+| T19 | N/P/S | Offline genuine replay both paths | PASS · Phase 2 replayed the same sealed artifact through NiFi and Python; ordered C01 cuts and independent Spark counts and shares matched |
+| T20 | S/K | Checkpoint resume | PASS · Phase 1 Spark resumed at 10,865; Phase 2 cold-resumed at 1,000 and reached 2,000 with the same query identity |
 | T21 | L/N/P | Handover, no dual live, gap log | NOT RUN |
 | T22 | N/P/S | Boundary duplicates documented | NOT RUN |
-| T23 | L/all | Privacy and secrets scan | PARTIAL · genuine B cut, aggregate evidence and private access verified; genuine capture/replay and NiFi provenance open |
+| T23 | L/all | Privacy and secrets scan | PARTIAL · genuine live B and recorded fallback C01 cuts, private capture/receipt access and retention review verified; full provenance and fault-matrix coverage remains open |
 | T24 | K | Exact versions and second setup | NOT RUN |
 | T25 | L/all | Legacy and pipeline regression | NOT RUN |
 | S01 | N/P | API disconnect/retry or replay | NOT RUN |

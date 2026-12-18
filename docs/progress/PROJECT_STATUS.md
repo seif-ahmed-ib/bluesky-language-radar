@@ -1,5 +1,20 @@
 # Project status
 
+## Phase 2 — Genuine minimized capture and recorded replay
+
+On 2026-12-17 to 2026-12-18 the operator completed one bounded minimized capture and sequential recorded replay through NiFi 1.28.1 and Python at tested implementation `750e7eced7c8282f21013f1d1544a42d0c070ab8`. The capture used verified TLS 1.3 for 23.310 seconds and sealed 1,000 eligible records from 1,791 received frames. Both adapter approvals were bound to the same sealed JSONL and manifest and were consumed. The private retention review was recorded before its 24-hour deadline.
+
+| Check | Sanitized result |
+|---|---|
+| NiFi replay | 1,000 Kafka acknowledgements in 131.984 seconds, with no pending FlowFiles at the cut. Exact partition 0 cut `[0, 1000)` passed the independent C01 and Spark audit. |
+| Closure and restart | NiFi intake and cache stopped, the genuine replay gate was restored to false, and the dedicated instance shut down. Spark cold-resumed on the same checkpoint at offset 1,000 with the same query ID, a new run ID, and effective `local[*]`. |
+| Python replay | 1,000 Kafka acknowledgements in 99.311 seconds through the wrapper, with zero pending, ambiguous or failed deliveries. The 100-entry replay cache recorded 900 capacity evictions. Exact cut `[1000, 2000)` passed the independent audit. |
+| Parity and shutdown | Each cut produced the same 25 language-window rows and percentages in one Complete-mode window. Final Kafka and Spark end offsets were 2,000 with zero lag. Spark logged its graceful stop at that cut. Monitor and Kafka shutdown were independently verified. |
+
+The operator recovered from a pre-dispatch NiFi policy failure and a separate offline sequencing failure. Neither consumed a replay approval. The successful session retained the A audit and checkpoint across a stopped interval before the separately approved cold resume. Historical failure evidence and all private artifacts remain outside Git.
+
+This closes the executed genuine recorded-replay scope for T04 and T19. Direct genuine NiFi WSS (G01), a live A/B handover, the full restart fault matrix, Append final-window evidence and academic acceptance remain open. [Test evidence](TEST_PLAN.md) · [Decisions](../decisions/DECISION_LOG.md#phase-2--bounded-genuine-recorded-fallback)
+
 ## Phase 1 — Bounded genuine Mode B pilot
 
 On 2026-12-17 the operator used the five Windows CMD/WSL2 windows to run Python → Kafka → Spark → console at tested commit `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15`. The 600-second intake deadline triggered a controlled drain. TLS negotiated 1.3, and Spark reported `local[*]` for both launches.
@@ -13,7 +28,7 @@ On 2026-12-17 the operator used the five Windows CMD/WSL2 windows to run Python 
 
 The retained evidence supports the cache, delivery and final-lag results. It contains no continuous RSS, free-memory, free-disk or lag trace, so the telemetry thresholds cannot be independently assessed for the entire run. Kafka retained only C01 on the existing loopback broker with owner-only storage and effective 168-hour delete retention. Private evidence, state and key stay outside Git.
 
-This is a pass for the approved Mode B pilot. Full D09 acceptance, Gate B for both paths, direct genuine Mode A (G01), genuine capture and replay, and TA acceptance are open. The next phase can prepare minimized fallback under D08. Actual capture and each replay require separate approval. [Decisions](../decisions/DECISION_LOG.md#phase-1--bounded-mode-b-pilot-evidence) · [Test gates](TEST_PLAN.md#quality-gates-af)
+This is a pass for the approved Mode B pilot. Full D09 acceptance, Gate B for both paths, direct genuine Mode A (G01) and TA acceptance remain open. Phase 2 records the separately approved minimized capture and recorded replay results. [Decisions](../decisions/DECISION_LOG.md#phase-1--bounded-mode-b-pilot-evidence) · [Test gates](TEST_PLAN.md#quality-gates-af)
 
 ## Merged synthetic WP06 evidence — 2026-12-14
 

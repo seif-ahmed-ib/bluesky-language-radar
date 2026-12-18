@@ -85,7 +85,7 @@ The merged synthetic integration campaign passed at commit `9cba1f34d7f93d0cc166
 | Manual input and replay | The shared CLI produced attributable manual records during synthetic intake. Each adapter replayed the other's minimized synthetic capture. |
 | Watermark and recovery | The campaign exercised Append finalization and late-data dropping, a compatible checkpoint restart, a controlled handover, backpressure and selected failure and retry cases. |
 
-The bounded genuine Mode B pilot passed on `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15`, with 24,151 Kafka acknowledgements and the same Spark end offset. Both manual submissions and a same-checkpoint Spark restart were verified. Direct genuine Mode A, genuine recorded fallback and formal academic acceptance remain open. [Phase 1 results](docs/progress/PROJECT_STATUS.md#phase-1--bounded-genuine-mode-b-pilot) · [Test gates](docs/progress/TEST_PLAN.md#quality-gates-af)
+The bounded genuine Mode B pilot passed on `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15`, with 24,151 Kafka acknowledgements and the same Spark end offset. Both manual submissions and a same-checkpoint Spark restart were verified. Phase 2 verified genuine minimized recorded fallback through NiFi and Python at `750e7eced7c8282f21013f1d1544a42d0c070ab8`. Each adapter acknowledged 1,000 records, and both cuts matched the independent Spark counts and percentages. Direct genuine Mode A and formal academic acceptance remain open. [Phase 1 results](docs/progress/PROJECT_STATUS.md#phase-1--bounded-genuine-mode-b-pilot) · [Phase 2 results](docs/progress/PROJECT_STATUS.md#phase-2--genuine-minimized-capture-and-recorded-replay) · [Test gates](docs/progress/TEST_PLAN.md#quality-gates-af)
 
 ## Wire contract
 
