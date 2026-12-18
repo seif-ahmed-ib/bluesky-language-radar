@@ -1,14 +1,14 @@
 # Test plan — preserved IDs with M02 acceptance extensions
-This table preserves the original planning baseline and records scoped Phase 1 and Phase 2 results. Earlier synthetic evidence is indexed in the [project status](PROJECT_STATUS.md). T01–T06 map to the official checklist. Historical test-count reconciliation remains open.
+This table preserves the original planning baseline and records scoped phase results. Earlier synthetic evidence is indexed in the [project status](PROJECT_STATUS.md). T01–T06 map to the official checklist. Historical test-count reconciliation remains open.
 
 | ID | Owner | Action / evidence | Status |
 |---|---|---|---|
 | T01 | N/P | 10-minute real NiFi source; first queue and sanitized provenance, shape/rate/reconnect | PARTIAL · Python source observation passed; direct genuine NiFi evidence blocked by G01 |
-| T02 | N/P | Known input; kept/rejected by reason including create-only | NOT RUN |
+| T02 | N/P | Known input; kept/rejected by reason including create-only | PASS · scoped synthetic evidence at `ddd3d4090c249e4aa2ec99cbc34c8523c62c6ef9` and in the Phase 5 rehearsal. Genuine source verification stays under T01. |
 | T03 | K/N | Isolated topic; exact NiFi-to-consumer count after drain | PASS · Phase 2 recorded replay, 1,000 acknowledged and independently read at `[0, 1000)` |
 | T04 | N/S/L | Genuine minimized NiFi replay; independent expected windows/shares | PASS · 1,000 genuine recorded values and 25 Complete-mode rows matched the oracle at `750e7eced7c8282f21013f1d1544a42d0c070ab8` |
-| T05 | K/N/S | Restart NiFi and Spark same profile/checkpoint; resumed offsets/state | PARTIAL · Phase 2 preserved the Kafka cut and Spark checkpoint across cold resume; NiFi live restart and the full fault matrix remain open |
-| T06 | N/L | Small queue threshold; stop downstream, start upstream, resume/drain | NOT RUN |
+| T05 | K/N/S | Restart NiFi and Spark same profile/checkpoint; resumed offsets/state | PASS · Phase 5 synthetic NiFi and Spark restarted on the same repositories and checkpoint. An additional manual event advanced Kafka and Spark from 4 to 5 with the same Spark query ID. Phase 2 separately verified genuine recorded checkpoint continuity. |
+| T06 | N/L | Small queue threshold; stop downstream, start upstream, resume/drain | PASS · prior synthetic evidence. Mohamed reported this case at `9cba1f34d7f93d0cc166cf2e2bb9262161fab9bc` in [PR #12](https://github.com/seif-ahmed-ib/bluesky-language-radar/pull/12), merged to his verification branch. Separately, [PR #13](https://github.com/seif-ahmed-ib/bluesky-language-radar/pull/13) verified the Funnel cleanup stall and queue drain. |
 | T07 | N/K/S | A live end-to-end | NOT RUN |
 | T08 | P/K/S | B live end-to-end | PASS · bounded genuine B at `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15` |
 | T09 | P/L | NiFi stopped, B active, Kafka/Spark retained | PARTIAL · genuine B with NiFi off verified; genuine handover open |

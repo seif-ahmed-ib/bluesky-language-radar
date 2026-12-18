@@ -1,5 +1,17 @@
 # Project status
 
+## Phase 5 — Five-CMD synthetic rehearsal
+
+The Windows CMD/WSL launcher exercises the existing synthetic routes with a fresh test topic, private Kafka store and Spark checkpoint per run. It uses stock NiFi 1.28.1, Kafka 4.2.2 and Spark 4.2.1. The optional sixth CMD reads the same Spark output in Streamlit.
+
+| Check | Sanitized result |
+|---|---|
+| Mode B | Four acknowledgements and an exact Kafka/Spark cut `[0,4)`, including one normalized manual event. Four language-window rows matched the independent cut oracle. The fixture produced one duplicate and two filtered attempts. |
+| Mode A | Initial cut `[0,4)` matched across NiFi acknowledgements, Kafka and Spark. One repeated identity was suppressed and two attempts were filtered. NiFi and Spark stopped at the cut. After they restarted against the same state, a new manual event advanced both Kafka and Spark from 4 to 5. Spark kept the same query ID and generated a new run ID. The final cut matched five language-window rows with zero lag. |
+| Operator checks | Invalid manual tags, an invalid run ID and a repeated initialization were rejected. The optional Streamlit CMD opened the synthetic output on loopback. |
+
+T02 and the synthetic restart exercise for T05 have local evidence. T03, T04 and T06 reuse the earlier verified cuts and backpressure evidence. T01 direct genuine NiFi source observation remains open under G01 and the separate genuine-activation and academic gates. [Five-CMD commands](../team/DEMO_RUNBOOK.md#five-cmd-synthetic-demonstration) · [Official test evidence index](TEST_PLAN.md)
+
 ## Phase 4 — Local language dashboard
 
 The Streamlit dashboard reads the same sanitized Complete and Append aggregate snapshots used by Spark's console. It provides bounded window history, verified per-post shares, scope-aware filters, provenance labels, and an aggregate-only CSV. Optional Spark offsets appear when they are available in a matching progress sample. The dashboard runs independently of the five-CMD pipeline. [Dashboard and synthetic verification](../../dashboard/README.md)
@@ -109,6 +121,6 @@ These are projected project risks, not demonstrated code defects. Probability H/
 | Versions or configuration drift | High / H | Stack/config · K/L · M03/M05 | Verify exact builds, compare effective native settings, preserve legacy | T24/S03 evidence and local parity checks | Open |
 | Cache loss or residual duplicates | High / M | Ingress/publish · N/P/L · M06/M07/M12 | Bounded cache, retry downstream of dedup; expose uncertainty | T22 cache/ack failure and controlled cuts | Open |
 | Wrong shares or checkpoint behavior | High / M | Spark/state · S/K/L · M08/M12 | Approved denominator; profile isolation, compatible restart | T14/T15/T18/T20 expected/actual and offsets | Genuine B Complete counts and restart verified; Append evidence remains synthetic and TA acceptance open |
-| Missing evidence or demo failure | High / M | Integration/delivery · L/all · M13/M14 | Save sanitized evidence by SHA, rehearse complete launch and fallback | Traceable tests, live five CMD and approved backup | Five-CMD B pilot passed; fallback and final rehearsal open |
+| Missing evidence or demo failure | High / M | Integration/delivery · L/all · M13/M14 | Save sanitized evidence by SHA, rehearse complete launch and fallback | Traceable tests, live five CMD and approved backup | Phase 5 synthetic rehearsal passed both modes. Genuine Mode A acceptance and final team rehearsal remain open. |
 | Knowledge or onboarding gap | High / M | Team · L/all · onboarding/M14 | Teach-back during feature delivery, authorized access and setup support | Member demonstrations and accepted access | Open, teach-back not tested |
 | Overengineering | Medium / M | Scope · L/all · each PR | Apply eight questions and defer extras | Exact PR complexity/dependency review | Watch |
