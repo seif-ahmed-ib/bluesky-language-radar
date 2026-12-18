@@ -1,0 +1,24 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "127.0.0.1"
+port = 8501
+headless = true
+fileWatcherType = "none"
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[theme]
+base = "dark"
+paddingTop = "4.5rem"
+primaryColor = "#2371D6"
+backgroundColor = "#0A1324"
+secondaryBackgroundColor = "#14223A"
+textColor = "#EEF4FF"
+borderColor = "#2B4261"
+linkColor = "#75B9FF"
+showWidgetBorder = true
+font = "sans-serif"

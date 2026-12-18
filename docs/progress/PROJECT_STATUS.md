@@ -1,5 +1,9 @@
 # Project status
 
+## Phase 4 — Local language dashboard
+
+The Streamlit dashboard reads the same sanitized Complete and Append aggregate snapshots used by Spark's console. It provides bounded window history, verified per-post shares, scope-aware filters, provenance labels, and an aggregate-only CSV. Optional Spark offsets appear when they are available in a matching progress sample. The dashboard runs independently of the five-CMD pipeline. [Dashboard and synthetic verification](../../dashboard/README.md)
+
 ## Phase 3 — G01 relay candidate
 
 The isolated WSL TLS checks passed with the Ubuntu HAProxy 2.8.30 package, stock NiFi 1.28.1 and Java 11. Stock `ConnectWebSocket` delivered one exact synthetic text FlowFile through the mTLS loopback relay. A CA-trusted upstream certificate for the wrong hostname produced no HTTP upgrade and no text FlowFile. The focused local checks also passed. NiFi refused a replacement relay leaf with the same subject and IP SAN, and HAProxy refused a client certificate with the expected subject and an unauthorized key. G01, academic acceptance of the TLS boundary, and genuine activation remain open. [Implementation, acceptance and five-CMD activation plan](../../nifi/relay/README.md)

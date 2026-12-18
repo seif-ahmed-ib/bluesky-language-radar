@@ -1,0 +1,776 @@
+{
+  "batch": 37,
+  "profile": "test-dashboard",
+  "stage": "preliminary",
+  "time_utc": "2026-12-18T14:20:00+00:00",
+  "rows": [
+    {
+      "start_utc": "2026-12-18 14:08:00",
+      "end_utc": "2026-12-18 14:09:00",
+      "language": "en",
+      "count": 71,
+      "posts": 103,
+      "share_percent": 68.93
+    },
+    {
+      "start_utc": "2026-12-18 14:08:00",
+      "end_utc": "2026-12-18 14:09:00",
+      "language": "es",
+      "count": 48,
+      "posts": 103,
+      "share_percent": 46.6
+    },
+    {
+      "start_utc": "2026-12-18 14:08:00",
+      "end_utc": "2026-12-18 14:09:00",
+      "language": "ja",
+      "count": 29,
+      "posts": 103,
+      "share_percent": 28.16
+    },
+    {
+      "start_utc": "2026-12-18 14:08:00",
+      "end_utc": "2026-12-18 14:09:00",
+      "language": "pt",
+      "count": 32,
+      "posts": 103,
+      "share_percent": 31.07
+    },
+    {
+      "start_utc": "2026-12-18 14:08:00",
+      "end_utc": "2026-12-18 14:09:00",
+      "language": "ar",
+      "count": 20,
+      "posts": 103,
+      "share_percent": 19.42
+    },
+    {
+      "start_utc": "2026-12-18 14:08:00",
+      "end_utc": "2026-12-18 14:09:00",
+      "language": "fr",
+      "count": 10,
+      "posts": 103,
+      "share_percent": 9.71
+    },
+    {
+      "start_utc": "2026-12-18 14:08:00",
+      "end_utc": "2026-12-18 14:09:00",
+      "language": "de",
+      "count": 17,
+      "posts": 103,
+      "share_percent": 16.5
+    },
+    {
+      "start_utc": "2026-12-18 14:08:00",
+      "end_utc": "2026-12-18 14:09:00",
+      "language": "ko",
+      "count": 9,
+      "posts": 103,
+      "share_percent": 8.74
+    },
+    {
+      "start_utc": "2026-12-18 14:09:00",
+      "end_utc": "2026-12-18 14:10:00",
+      "language": "en",
+      "count": 91,
+      "posts": 129,
+      "share_percent": 70.54
+    },
+    {
+      "start_utc": "2026-12-18 14:09:00",
+      "end_utc": "2026-12-18 14:10:00",
+      "language": "es",
+      "count": 59,
+      "posts": 129,
+      "share_percent": 45.74
+    },
+    {
+      "start_utc": "2026-12-18 14:09:00",
+      "end_utc": "2026-12-18 14:10:00",
+      "language": "ja",
+      "count": 38,
+      "posts": 129,
+      "share_percent": 29.46
+    },
+    {
+      "start_utc": "2026-12-18 14:09:00",
+      "end_utc": "2026-12-18 14:10:00",
+      "language": "pt",
+      "count": 38,
+      "posts": 129,
+      "share_percent": 29.46
+    },
+    {
+      "start_utc": "2026-12-18 14:09:00",
+      "end_utc": "2026-12-18 14:10:00",
+      "language": "ar",
+      "count": 25,
+      "posts": 129,
+      "share_percent": 19.38
+    },
+    {
+      "start_utc": "2026-12-18 14:09:00",
+      "end_utc": "2026-12-18 14:10:00",
+      "language": "fr",
+      "count": 14,
+      "posts": 129,
+      "share_percent": 10.85
+    },
+    {
+      "start_utc": "2026-12-18 14:09:00",
+      "end_utc": "2026-12-18 14:10:00",
+      "language": "de",
+      "count": 19,
+      "posts": 129,
+      "share_percent": 14.73
+    },
+    {
+      "start_utc": "2026-12-18 14:09:00",
+      "end_utc": "2026-12-18 14:10:00",
+      "language": "ko",
+      "count": 11,
+      "posts": 129,
+      "share_percent": 8.53
+    },
+    {
+      "start_utc": "2026-12-18 14:10:00",
+      "end_utc": "2026-12-18 14:11:00",
+      "language": "en",
+      "count": 80,
+      "posts": 115,
+      "share_percent": 69.57
+    },
+    {
+      "start_utc": "2026-12-18 14:10:00",
+      "end_utc": "2026-12-18 14:11:00",
+      "language": "es",
+      "count": 53,
+      "posts": 115,
+      "share_percent": 46.09
+    },
+    {
+      "start_utc": "2026-12-18 14:10:00",
+      "end_utc": "2026-12-18 14:11:00",
+      "language": "ja",
+      "count": 33,
+      "posts": 115,
+      "share_percent": 28.7
+    },
+    {
+      "start_utc": "2026-12-18 14:10:00",
+      "end_utc": "2026-12-18 14:11:00",
+      "language": "pt",
+      "count": 35,
+      "posts": 115,
+      "share_percent": 30.43
+    },
+    {
+      "start_utc": "2026-12-18 14:10:00",
+      "end_utc": "2026-12-18 14:11:00",
+      "language": "ar",
+      "count": 22,
+      "posts": 115,
+      "share_percent": 19.13
+    },
+    {
+      "start_utc": "2026-12-18 14:10:00",
+      "end_utc": "2026-12-18 14:11:00",
+      "language": "fr",
+      "count": 12,
+      "posts": 115,
+      "share_percent": 10.43
+    },
+    {
+      "start_utc": "2026-12-18 14:10:00",
+      "end_utc": "2026-12-18 14:11:00",
+      "language": "de",
+      "count": 18,
+      "posts": 115,
+      "share_percent": 15.65
+    },
+    {
+      "start_utc": "2026-12-18 14:10:00",
+      "end_utc": "2026-12-18 14:11:00",
+      "language": "ko",
+      "count": 10,
+      "posts": 115,
+      "share_percent": 8.7
+    },
+    {
+      "start_utc": "2026-12-18 14:11:00",
+      "end_utc": "2026-12-18 14:12:00",
+      "language": "en",
+      "count": 108,
+      "posts": 151,
+      "share_percent": 71.52
+    },
+    {
+      "start_utc": "2026-12-18 14:11:00",
+      "end_utc": "2026-12-18 14:12:00",
+      "language": "es",
+      "count": 69,
+      "posts": 151,
+      "share_percent": 45.7
+    },
+    {
+      "start_utc": "2026-12-18 14:11:00",
+      "end_utc": "2026-12-18 14:12:00",
+      "language": "ja",
+      "count": 45,
+      "posts": 151,
+      "share_percent": 29.8
+    },
+    {
+      "start_utc": "2026-12-18 14:11:00",
+      "end_utc": "2026-12-18 14:12:00",
+      "language": "pt",
+      "count": 44,
+      "posts": 151,
+      "share_percent": 29.14
+    },
+    {
+      "start_utc": "2026-12-18 14:11:00",
+      "end_utc": "2026-12-18 14:12:00",
+      "language": "ar",
+      "count": 29,
+      "posts": 151,
+      "share_percent": 19.21
+    },
+    {
+      "start_utc": "2026-12-18 14:11:00",
+      "end_utc": "2026-12-18 14:12:00",
+      "language": "fr",
+      "count": 17,
+      "posts": 151,
+      "share_percent": 11.26
+    },
+    {
+      "start_utc": "2026-12-18 14:11:00",
+      "end_utc": "2026-12-18 14:12:00",
+      "language": "de",
+      "count": 22,
+      "posts": 151,
+      "share_percent": 14.57
+    },
+    {
+      "start_utc": "2026-12-18 14:11:00",
+      "end_utc": "2026-12-18 14:12:00",
+      "language": "ko",
+      "count": 13,
+      "posts": 151,
+      "share_percent": 8.61
+    },
+    {
+      "start_utc": "2026-12-18 14:12:00",
+      "end_utc": "2026-12-18 14:13:00",
+      "language": "en",
+      "count": 102,
+      "posts": 144,
+      "share_percent": 70.83
+    },
+    {
+      "start_utc": "2026-12-18 14:12:00",
+      "end_utc": "2026-12-18 14:13:00",
+      "language": "es",
+      "count": 66,
+      "posts": 144,
+      "share_percent": 45.83
+    },
+    {
+      "start_utc": "2026-12-18 14:12:00",
+      "end_utc": "2026-12-18 14:13:00",
+      "language": "ja",
+      "count": 43,
+      "posts": 144,
+      "share_percent": 29.86
+    },
+    {
+      "start_utc": "2026-12-18 14:12:00",
+      "end_utc": "2026-12-18 14:13:00",
+      "language": "pt",
+      "count": 42,
+      "posts": 144,
+      "share_percent": 29.17
+    },
+    {
+      "start_utc": "2026-12-18 14:12:00",
+      "end_utc": "2026-12-18 14:13:00",
+      "language": "ar",
+      "count": 27,
+      "posts": 144,
+      "share_percent": 18.75
+    },
+    {
+      "start_utc": "2026-12-18 14:12:00",
+      "end_utc": "2026-12-18 14:13:00",
+      "language": "fr",
+      "count": 16,
+      "posts": 144,
+      "share_percent": 11.11
+    },
+    {
+      "start_utc": "2026-12-18 14:12:00",
+      "end_utc": "2026-12-18 14:13:00",
+      "language": "de",
+      "count": 21,
+      "posts": 144,
+      "share_percent": 14.58
+    },
+    {
+      "start_utc": "2026-12-18 14:12:00",
+      "end_utc": "2026-12-18 14:13:00",
+      "language": "ko",
+      "count": 12,
+      "posts": 144,
+      "share_percent": 8.33
+    },
+    {
+      "start_utc": "2026-12-18 14:13:00",
+      "end_utc": "2026-12-18 14:14:00",
+      "language": "en",
+      "count": 132,
+      "posts": 182,
+      "share_percent": 72.53
+    },
+    {
+      "start_utc": "2026-12-18 14:13:00",
+      "end_utc": "2026-12-18 14:14:00",
+      "language": "es",
+      "count": 83,
+      "posts": 182,
+      "share_percent": 45.6
+    },
+    {
+      "start_utc": "2026-12-18 14:13:00",
+      "end_utc": "2026-12-18 14:14:00",
+      "language": "ja",
+      "count": 55,
+      "posts": 182,
+      "share_percent": 30.22
+    },
+    {
+      "start_utc": "2026-12-18 14:13:00",
+      "end_utc": "2026-12-18 14:14:00",
+      "language": "pt",
+      "count": 51,
+      "posts": 182,
+      "share_percent": 28.02
+    },
+    {
+      "start_utc": "2026-12-18 14:13:00",
+      "end_utc": "2026-12-18 14:14:00",
+      "language": "ar",
+      "count": 34,
+      "posts": 182,
+      "share_percent": 18.68
+    },
+    {
+      "start_utc": "2026-12-18 14:13:00",
+      "end_utc": "2026-12-18 14:14:00",
+      "language": "fr",
+      "count": 21,
+      "posts": 182,
+      "share_percent": 11.54
+    },
+    {
+      "start_utc": "2026-12-18 14:13:00",
+      "end_utc": "2026-12-18 14:14:00",
+      "language": "de",
+      "count": 25,
+      "posts": 182,
+      "share_percent": 13.74
+    },
+    {
+      "start_utc": "2026-12-18 14:13:00",
+      "end_utc": "2026-12-18 14:14:00",
+      "language": "ko",
+      "count": 15,
+      "posts": 182,
+      "share_percent": 8.24
+    },
+    {
+      "start_utc": "2026-12-18 14:14:00",
+      "end_utc": "2026-12-18 14:15:00",
+      "language": "en",
+      "count": 138,
+      "posts": 190,
+      "share_percent": 72.63
+    },
+    {
+      "start_utc": "2026-12-18 14:14:00",
+      "end_utc": "2026-12-18 14:15:00",
+      "language": "es",
+      "count": 86,
+      "posts": 190,
+      "share_percent": 45.26
+    },
+    {
+      "start_utc": "2026-12-18 14:14:00",
+      "end_utc": "2026-12-18 14:15:00",
+      "language": "ja",
+      "count": 57,
+      "posts": 190,
+      "share_percent": 30.0
+    },
+    {
+      "start_utc": "2026-12-18 14:14:00",
+      "end_utc": "2026-12-18 14:15:00",
+      "language": "pt",
+      "count": 53,
+      "posts": 190,
+      "share_percent": 27.89
+    },
+    {
+      "start_utc": "2026-12-18 14:14:00",
+      "end_utc": "2026-12-18 14:15:00",
+      "language": "ar",
+      "count": 36,
+      "posts": 190,
+      "share_percent": 18.95
+    },
+    {
+      "start_utc": "2026-12-18 14:14:00",
+      "end_utc": "2026-12-18 14:15:00",
+      "language": "fr",
+      "count": 22,
+      "posts": 190,
+      "share_percent": 11.58
+    },
+    {
+      "start_utc": "2026-12-18 14:14:00",
+      "end_utc": "2026-12-18 14:15:00",
+      "language": "de",
+      "count": 26,
+      "posts": 190,
+      "share_percent": 13.68
+    },
+    {
+      "start_utc": "2026-12-18 14:14:00",
+      "end_utc": "2026-12-18 14:15:00",
+      "language": "ko",
+      "count": 16,
+      "posts": 190,
+      "share_percent": 8.42
+    },
+    {
+      "start_utc": "2026-12-18 14:15:00",
+      "end_utc": "2026-12-18 14:16:00",
+      "language": "en",
+      "count": 125,
+      "posts": 174,
+      "share_percent": 71.84
+    },
+    {
+      "start_utc": "2026-12-18 14:15:00",
+      "end_utc": "2026-12-18 14:16:00",
+      "language": "es",
+      "count": 79,
+      "posts": 174,
+      "share_percent": 45.4
+    },
+    {
+      "start_utc": "2026-12-18 14:15:00",
+      "end_utc": "2026-12-18 14:16:00",
+      "language": "ja",
+      "count": 52,
+      "posts": 174,
+      "share_percent": 29.89
+    },
+    {
+      "start_utc": "2026-12-18 14:15:00",
+      "end_utc": "2026-12-18 14:16:00",
+      "language": "pt",
+      "count": 49,
+      "posts": 174,
+      "share_percent": 28.16
+    },
+    {
+      "start_utc": "2026-12-18 14:15:00",
+      "end_utc": "2026-12-18 14:16:00",
+      "language": "ar",
+      "count": 33,
+      "posts": 174,
+      "share_percent": 18.97
+    },
+    {
+      "start_utc": "2026-12-18 14:15:00",
+      "end_utc": "2026-12-18 14:16:00",
+      "language": "fr",
+      "count": 20,
+      "posts": 174,
+      "share_percent": 11.49
+    },
+    {
+      "start_utc": "2026-12-18 14:15:00",
+      "end_utc": "2026-12-18 14:16:00",
+      "language": "de",
+      "count": 24,
+      "posts": 174,
+      "share_percent": 13.79
+    },
+    {
+      "start_utc": "2026-12-18 14:15:00",
+      "end_utc": "2026-12-18 14:16:00",
+      "language": "ko",
+      "count": 14,
+      "posts": 174,
+      "share_percent": 8.05
+    },
+    {
+      "start_utc": "2026-12-18 14:16:00",
+      "end_utc": "2026-12-18 14:17:00",
+      "language": "en",
+      "count": 152,
+      "posts": 208,
+      "share_percent": 73.08
+    },
+    {
+      "start_utc": "2026-12-18 14:16:00",
+      "end_utc": "2026-12-18 14:17:00",
+      "language": "es",
+      "count": 94,
+      "posts": 208,
+      "share_percent": 45.19
+    },
+    {
+      "start_utc": "2026-12-18 14:16:00",
+      "end_utc": "2026-12-18 14:17:00",
+      "language": "ja",
+      "count": 63,
+      "posts": 208,
+      "share_percent": 30.29
+    },
+    {
+      "start_utc": "2026-12-18 14:16:00",
+      "end_utc": "2026-12-18 14:17:00",
+      "language": "pt",
+      "count": 57,
+      "posts": 208,
+      "share_percent": 27.4
+    },
+    {
+      "start_utc": "2026-12-18 14:16:00",
+      "end_utc": "2026-12-18 14:17:00",
+      "language": "ar",
+      "count": 39,
+      "posts": 208,
+      "share_percent": 18.75
+    },
+    {
+      "start_utc": "2026-12-18 14:16:00",
+      "end_utc": "2026-12-18 14:17:00",
+      "language": "fr",
+      "count": 25,
+      "posts": 208,
+      "share_percent": 12.02
+    },
+    {
+      "start_utc": "2026-12-18 14:16:00",
+      "end_utc": "2026-12-18 14:17:00",
+      "language": "de",
+      "count": 27,
+      "posts": 208,
+      "share_percent": 12.98
+    },
+    {
+      "start_utc": "2026-12-18 14:16:00",
+      "end_utc": "2026-12-18 14:17:00",
+      "language": "ko",
+      "count": 17,
+      "posts": 208,
+      "share_percent": 8.17
+    },
+    {
+      "start_utc": "2026-12-18 14:17:00",
+      "end_utc": "2026-12-18 14:18:00",
+      "language": "en",
+      "count": 155,
+      "posts": 212,
+      "share_percent": 73.11
+    },
+    {
+      "start_utc": "2026-12-18 14:17:00",
+      "end_utc": "2026-12-18 14:18:00",
+      "language": "es",
+      "count": 96,
+      "posts": 212,
+      "share_percent": 45.28
+    },
+    {
+      "start_utc": "2026-12-18 14:17:00",
+      "end_utc": "2026-12-18 14:18:00",
+      "language": "ja",
+      "count": 64,
+      "posts": 212,
+      "share_percent": 30.19
+    },
+    {
+      "start_utc": "2026-12-18 14:17:00",
+      "end_utc": "2026-12-18 14:18:00",
+      "language": "pt",
+      "count": 58,
+      "posts": 212,
+      "share_percent": 27.36
+    },
+    {
+      "start_utc": "2026-12-18 14:17:00",
+      "end_utc": "2026-12-18 14:18:00",
+      "language": "ar",
+      "count": 40,
+      "posts": 212,
+      "share_percent": 18.87
+    },
+    {
+      "start_utc": "2026-12-18 14:17:00",
+      "end_utc": "2026-12-18 14:18:00",
+      "language": "fr",
+      "count": 25,
+      "posts": 212,
+      "share_percent": 11.79
+    },
+    {
+      "start_utc": "2026-12-18 14:17:00",
+      "end_utc": "2026-12-18 14:18:00",
+      "language": "de",
+      "count": 28,
+      "posts": 212,
+      "share_percent": 13.21
+    },
+    {
+      "start_utc": "2026-12-18 14:17:00",
+      "end_utc": "2026-12-18 14:18:00",
+      "language": "ko",
+      "count": 17,
+      "posts": 212,
+      "share_percent": 8.02
+    },
+    {
+      "start_utc": "2026-12-18 14:18:00",
+      "end_utc": "2026-12-18 14:19:00",
+      "language": "en",
+      "count": 179,
+      "posts": 244,
+      "share_percent": 73.36
+    },
+    {
+      "start_utc": "2026-12-18 14:18:00",
+      "end_utc": "2026-12-18 14:19:00",
+      "language": "es",
+      "count": 110,
+      "posts": 244,
+      "share_percent": 45.08
+    },
+    {
+      "start_utc": "2026-12-18 14:18:00",
+      "end_utc": "2026-12-18 14:19:00",
+      "language": "ja",
+      "count": 75,
+      "posts": 244,
+      "share_percent": 30.74
+    },
+    {
+      "start_utc": "2026-12-18 14:18:00",
+      "end_utc": "2026-12-18 14:19:00",
+      "language": "pt",
+      "count": 66,
+      "posts": 244,
+      "share_percent": 27.05
+    },
+    {
+      "start_utc": "2026-12-18 14:18:00",
+      "end_utc": "2026-12-18 14:19:00",
+      "language": "ar",
+      "count": 45,
+      "posts": 244,
+      "share_percent": 18.44
+    },
+    {
+      "start_utc": "2026-12-18 14:18:00",
+      "end_utc": "2026-12-18 14:19:00",
+      "language": "fr",
+      "count": 30,
+      "posts": 244,
+      "share_percent": 12.3
+    },
+    {
+      "start_utc": "2026-12-18 14:18:00",
+      "end_utc": "2026-12-18 14:19:00",
+      "language": "de",
+      "count": 31,
+      "posts": 244,
+      "share_percent": 12.7
+    },
+    {
+      "start_utc": "2026-12-18 14:18:00",
+      "end_utc": "2026-12-18 14:19:00",
+      "language": "ko",
+      "count": 20,
+      "posts": 244,
+      "share_percent": 8.2
+    },
+    {
+      "start_utc": "2026-12-18 14:19:00",
+      "end_utc": "2026-12-18 14:20:00",
+      "language": "en",
+      "count": 166,
+      "posts": 226,
+      "share_percent": 73.45
+    },
+    {
+      "start_utc": "2026-12-18 14:19:00",
+      "end_utc": "2026-12-18 14:20:00",
+      "language": "es",
+      "count": 102,
+      "posts": 226,
+      "share_percent": 45.13
+    },
+    {
+      "start_utc": "2026-12-18 14:19:00",
+      "end_utc": "2026-12-18 14:20:00",
+      "language": "ja",
+      "count": 69,
+      "posts": 226,
+      "share_percent": 30.53
+    },
+    {
+      "start_utc": "2026-12-18 14:19:00",
+      "end_utc": "2026-12-18 14:20:00",
+      "language": "pt",
+      "count": 62,
+      "posts": 226,
+      "share_percent": 27.43
+    },
+    {
+      "start_utc": "2026-12-18 14:19:00",
+      "end_utc": "2026-12-18 14:20:00",
+      "language": "ar",
+      "count": 42,
+      "posts": 226,
+      "share_percent": 18.58
+    },
+    {
+      "start_utc": "2026-12-18 14:19:00",
+      "end_utc": "2026-12-18 14:20:00",
+      "language": "fr",
+      "count": 27,
+      "posts": 226,
+      "share_percent": 11.95
+    },
+    {
+      "start_utc": "2026-12-18 14:19:00",
+      "end_utc": "2026-12-18 14:20:00",
+      "language": "de",
+      "count": 29,
+      "posts": 226,
+      "share_percent": 12.83
+    },
+    {
+      "start_utc": "2026-12-18 14:19:00",
+      "end_utc": "2026-12-18 14:20:00",
+      "language": "ko",
+      "count": 19,
+      "posts": 226,
+      "share_percent": 8.41
+    }
+  ]
+}
