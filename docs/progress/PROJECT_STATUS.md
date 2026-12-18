@@ -1,5 +1,9 @@
 # Project status
 
+## Phase 6 — Delivery documentation
+
+The submission manifest, five-CMD handoff, owner presentation order and official-test evidence index are documented against merged Phase 5 baseline `a4aca0632752420c4eb3f7144328efe138e2962a`. The delivery checklist keeps T01/G01 direct genuine NiFi verification and academic acceptance open. Team rehearsal, final artifact review and Seif's submission sign-off remain pending. [Final delivery package](../team/FINAL_DELIVERY.md)
+
 ## Phase 5 — Five-CMD synthetic rehearsal
 
 The Windows CMD/WSL launcher exercises the existing synthetic routes with a fresh test topic, private Kafka store and Spark checkpoint per run. It uses stock NiFi 1.28.1, Kafka 4.2.2 and Spark 4.2.1. The optional sixth CMD reads the same Spark output in Streamlit.
