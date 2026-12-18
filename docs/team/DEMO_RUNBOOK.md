@@ -4,7 +4,7 @@
 
 Use five Windows CMD windows in the repository root. The example checkout below is on `C:`. Substitute your checkout path and use one fresh run ID in every window. `demo-b-class-01` selects Python and `demo-a-class-01` selects NiFi. Keep the sessions sequential because both use the approved local Kafka ports and only Mode A uses TCP 18082 and cache TCP 14559. The launcher expects Ubuntu 24.04 WSL2, the installed binaries and the existing Python environment described below.
 
-For Mode A, first verify the [loaded cache guard rules and TLS prerequisites](../../nifi/documentation/README.md#cache-network-guard-and-mutual-tls). Use a vetted, owner-only synthetic cache parameter JSON under your Linux home. Its six store/path/password keys are the same as in the NiFi parameter context. The launcher builds a fresh disposable NiFi 1.28.1 instance with a loopback HTTP test API and a mutually authenticated cache. The genuine WebSocket processor and service stay disabled. Mode B leaves NiFi stopped.
+For Mode A, use the existing [WSL cache guard](../../nifi/documentation/README.md#cache-network-guard-and-mutual-tls), Java 11 `keytool`, and OpenSSL. `cache-init` creates a fresh server and client key pair and a peer-pinned truststore for each role in the run's owner-only Linux `cache/` directory. Certificates last 30 days. `cache-check` verifies the actual store certificates, their current validity and purposes, the server IP SAN, and the active IPv4 and IPv6 firewall rules. WSL `sudo` may prompt to inspect the loaded rules. The launcher repeats those checks before Mode A startup and restart. If a check fails, stop and correct the prerequisite before continuing. An expired or partially created bundle stays with its evidence. Use a fresh demo ID for new credentials. The disposable NiFi 1.28.1 API binds to loopback and the cache uses mutual TLS. The genuine WebSocket processor and service stay disabled. Mode B leaves NiFi stopped.
 
 In **each** CMD:
 
@@ -17,10 +17,10 @@ For Mode A choose `set "RUN=demo-a-class-01"` in every window. Execute rows in o
 
 | CMD | Run | Continue when |
 |---|---|---|
-| 1 · Kafka | `scripts\demo.cmd %RUN% init` then `scripts\demo.cmd %RUN% broker` | The new private workspace is initialized and the broker launch message appears. Initialization formats only the newly created empty demo directory. |
+| 1 · Kafka | `scripts\demo.cmd %RUN% init`. For Mode A also run `scripts\demo.cmd %RUN% cache-init` and `scripts\demo.cmd %RUN% cache-check`. Then run `scripts\demo.cmd %RUN% broker`. | Wait for each check to finish before continuing. Initialization formats only the newly created empty demo directory. |
 | 2 · Kafka | `scripts\demo.cmd %RUN% prepare` then `scripts\demo.cmd %RUN% watch` | `prepare` verifies the managed broker and creates the empty one-partition test topic. `watch` prints only that synthetic topic. |
 | 3 · Spark | `scripts\demo.cmd %RUN% spark` | Wait for `BLR_START`. Spark launches with `local[*]`, Complete mode and the run-specific checkpoint. |
-| 5 · Adapter | Mode B: `scripts\demo.cmd %RUN% adapter` · Mode A: `scripts\demo.cmd %RUN% adapter --cache-parameters /home/seif/blr-runtime/private/synthetic-cache-parameters.json` | For Mode A substitute the actual approved Linux path. Wait for the adapter readiness message and the three fixture events in CMD 2. |
+| 5 · Adapter | `scripts\demo.cmd %RUN% adapter` | For Mode A complete the repeated cache preflight in this CMD. Wait for the adapter readiness message and the three fixture events in CMD 2. |
 | 4 · Manual | `scripts\demo.cmd %RUN% manual "123 ???"` then `scripts\demo.cmd %RUN% manual "JA, pt_BR, ja-JP"` | The first command rejects the input. The second submits `ja pt` through I02 while the adapter remains active. Watch for offset 3 in CMD 2 and the corresponding Spark rows in CMD 3. |
 | 6 · Dashboard (optional) | `scripts\demo.cmd %RUN% dashboard` | Open [the loopback dashboard](http://127.0.0.1:8501). It reads the exact output directory for this run. [Dashboard environment setup](../../dashboard/README.md) |
 
@@ -33,6 +33,8 @@ The loopback source supplies six synthetic attempts. Three reach Kafka, includin
 3. Stop CMD 6 with Ctrl+C if it is open. From CMD 2 run `scripts\demo.cmd %RUN% stop-broker`. Check for the SIGTERM shutdown confirmation. Retain the private run folder under `~/blr-runtime/spark-wp05`, including the initialized broker store, Spark checkpoint and NiFi evidence. Use a new run ID for the other mode or a fresh rehearsal.
 
 The commands above select disposable synthetic topics only. Genuine live operation and recorded replay use the existing, separately authorized procedures. The [T01–T06 evidence index](../progress/TEST_PLAN.md) records which academic outcomes are supported by the rehearsal and which gates remain open.
+
+The focused cache setup check runs in WSL as `python3 -B tests/test_demo_cache.py -v` from the checkout. It generates only temporary synthetic material and starts no services.
 
 ## 1. Prepare the WSL checkout and tools
 

@@ -23,6 +23,7 @@ for directory in ("kafka/scripts", "producer/src", "nifi/documentation", "nifi/f
     sys.path.insert(0, str(ROOT / directory))
 
 import local_kafka as kafka
+import demo_cache
 from manual_input import inbox_path
 
 HOME = Path.home() / "blr-runtime"
@@ -160,25 +161,8 @@ def nifi_adapter(state, run_id, topic, reference, endpoint, loop, stop, cache_pa
     from verify_mode_a import counters, queue_count, set_cache_services, set_state, wait_until
     from urllib.error import URLError
 
-    def private_file(path):
-        require(path.is_absolute() and path.resolve() == path and path.is_file() and path.stat().st_uid == os.getuid()
-                and not path.stat().st_mode & 0o077 and not path.is_relative_to(ROOT),
-                "NiFi synthetic cache material must be an owner-only file outside Git.")
-        return path
-
-    params = {}
-    if not resume:
-        raw = json.loads(private_file(cache_parameters).read_text())
-        params = {key: raw[key] for key in DEFAULTS if key.startswith(("Cache server ", "Cache client "))}
-        for key, value in params.items():
-            if key.endswith(("keystore", "truststore")):
-                private_file(Path(value))
-    run("systemctl", "is-active", "--quiet", "blr-nifi-cache-guard.service")
-    run("systemctl", "is-enabled", "--quiet", "blr-nifi-cache-guard.service")
-    require(subprocess.run(["systemctl", "is-active", "--quiet", "nftables.service"]).returncode != 0,
-            "The generic nftables service is active. Review the approved dedicated cache guard.")
     port = 18082
-    for available_port in (port, 14559):
+    for available_port in (port, demo_cache.PORT):
         listeners = run("ss", "-H", "-ltn", f"sport = :{available_port}", capture_output=True, text=True).stdout
         require(not listeners.strip(), f"NiFi port {available_port} already has a listener.")
     home = state / "nifi"
@@ -223,7 +207,7 @@ def nifi_adapter(state, run_id, topic, reference, endpoint, loop, stop, cache_pa
                         "Expected a new empty NiFi root.")
                 jars = list((home / "work/nar/extensions").glob("nifi-kafka-2-6-nar-1.28.1.nar-unpacked/NAR-INF/bundled-dependencies"))
                 require(len(jars) == 1, "The stock NiFi 1.28.1 Kafka bundle was not unpacked.")
-                ids = build(api, f"Synthetic demo {run_id}", DEFAULTS | params | {
+                ids = build(api, f"Synthetic demo {run_id}", DEFAULTS | cache_parameters | {
                     "Normal topic": topic, "Synthetic socket": endpoint, "Manual ready": str(manual),
                     "Script directory": str(ROOT / "nifi/flows"), "Jackson directory": str(jars[0]), "HMAC file": str(key),
                     "Cache profile": run_id, "Fixed live fixture clock": str(reference),
@@ -324,9 +308,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_id", help="fresh name starting with demo-a- or demo-b-")
     parser.add_argument("action", choices=("init", "broker", "prepare", "watch", "spark", "adapter", "manual",
-                                          "status", "audit", "stop-broker", "dashboard", "resume-a"))
+                                          "status", "audit", "stop-broker", "dashboard", "resume-a", "cache-init",
+                                          "cache-check"))
     parser.add_argument("tags", nargs="?")
-    parser.add_argument("--cache-parameters", type=Path, help="owner-only synthetic NiFi cache settings")
     args = parser.parse_args()
     require(re.fullmatch(r"demo-[ab]-[a-z0-9][a-z0-9-]{0,38}", args.run_id), "Use a demo-a-* or demo-b-* run ID.")
     os.umask(0o077)
@@ -345,6 +329,16 @@ def main():
     if args.action == "dashboard":
         os.execl("/bin/bash", "bash", str(ROOT / "dashboard/run.sh"), "--output",
                  str(state / "output" / f"test-{args.run_id}"), "--source", "synthetic")
+    cache = state / "cache"
+    if args.action in {"cache-init", "cache-check"}:
+        require(args.run_id.startswith("demo-a-"), "Only Mode A uses the synthetic cache.")
+        if args.action == "cache-init":
+            demo_cache.create(cache)
+        demo_cache.parameters(cache)
+        if args.action == "cache-check":
+            demo_cache.verify_firewall()
+        print("PASS synthetic cache credentials" + (" and loaded loopback firewall rules." if args.action == "cache-check" else "."))
+        return
     if args.action == "broker":
         require(kafka.validate_config(config) == state / "kafka-data", "Unexpected Kafka storage path.")
         kafka.start(config)
@@ -380,10 +374,14 @@ def main():
                 resume = args.action == "resume-a"
                 if resume:
                     require(mode == "a", "Only the synthetic NiFi lane supports this restart exercise.")
-                else:
-                    require(mode != "a" or args.cache_parameters is not None, "Mode A requires --cache-parameters.")
+                params = None
+                if mode == "a":
+                    params = demo_cache.parameters(cache)
+                    demo_cache.verify_firewall()
+                    print("PASS synthetic cache credentials and loaded loopback firewall rules.", flush=True)
+                if not resume:
                     inbox_path(args.run_id).mkdir(mode=0o700, parents=True, exist_ok=False)
-                asyncio.run(adapter(state, args.run_id, topic, reference, mode, args.cache_parameters, resume))
+                asyncio.run(adapter(state, args.run_id, topic, reference, mode, params, resume))
                 (state / ("resume-drained" if resume else "adapter-drained")).touch(exist_ok=False)
             elif args.action == "watch":
                 kafka.verify_topic(topic)
