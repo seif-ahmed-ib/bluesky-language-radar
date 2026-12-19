@@ -1,5 +1,7 @@
 # Setup and demo runbook
 
+For the final six-CMD operator handoff, use the [cheat sheet](DEMO_CHEAT_SHEET.md) and [genuine acceptance procedure](LIVE_ACCEPTANCE.md). The runnable synthetic workflow below remains isolated from the genuine lanes.
+
 ## Five-CMD synthetic demonstration
 
 Use five Windows CMD windows in the repository root. The example checkout below is on `C:`. Substitute your checkout path and use one fresh run ID in every window. `demo-b-class-01` selects Python and `demo-a-class-01` selects NiFi. Keep the sessions sequential because both use the approved local Kafka ports and only Mode A uses TCP 18082 and cache TCP 14559. The launcher expects Ubuntu 24.04 WSL2, the installed binaries and the existing Python environment described below.

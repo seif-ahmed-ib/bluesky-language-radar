@@ -1,6 +1,6 @@
 # Project 2 final delivery and handover
 
-**Submission baseline** `a4aca0632752420c4eb3f7144328efe138e2962a` (merge of PR #21). Phase 6 adds documentation to that baseline. The synthetic five-CMD demo is ready for team rehearsal. Direct genuine NiFi source verification (T01/G01) and academic acceptance are open.
+**Reviewed baseline** `fb6cde82746daebdf9ee5ea5af3706bdb5211c96` (merge of PR #22). The selected G01 design has isolated relay evidence and offline preflight checks. The [six-CMD viva](LIVE_ACCEPTANCE.md) keeps genuine Mode A and Mode B operator activation gated. T01/G01 live and academic acceptance are open.
 
 ## Submission manifest
 
@@ -15,9 +15,9 @@
 
 Keep the submission materials separate from the working runtime. Use the committed flow export and aggregate-only screenshots or excerpts. Keep credentials, raw events, personal identifiers, capture files, receipts, live Kafka storage and working checkpoints private. Package an approved checkpoint artifact only after the course specifies what to include.
 
-## Five-CMD demonstration
+## Rehearsal and command record
 
-Use the [copyable five-CMD sequence](DEMO_RUNBOOK.md#five-cmd-synthetic-demonstration), with one fresh `demo-a-*` or `demo-b-*` ID. For Mode A, run `init`, `cache-init` and `cache-check` before starting Kafka. The cache uses purpose-specific synthetic credentials and the preflight checks the active WSL rules on both address families. The adapter repeats preflight before startup and restart. Mode B needs only `init` before starting the broker.
+Use the [six-CMD cheat sheet](DEMO_CHEAT_SHEET.md) and [approval-gated live commands](LIVE_ACCEPTANCE.md) for the final operator sequence. For the isolated synthetic rehearsal, use the [five-CMD sequence](DEMO_RUNBOOK.md#five-cmd-synthetic-demonstration) with a fresh `demo-a-*` or `demo-b-*` ID. For synthetic Mode A, run `init`, `cache-init` and `cache-check` before starting Kafka. Mode B needs only `init` before starting the broker.
 
 | Window | Operator action | What the audience should see |
 |---|---|---|
@@ -80,8 +80,8 @@ Close with problems actually solved. Explain the Funnel's cleanup separation, cr
 
 ## Final acceptance checklist
 
-- [x] Preserve the tested software stack, contracts and existing Phase 1–5 runtime evidence. The Phase 6 changes are documentation only.
-- [x] Prepare the five-CMD synthetic command sequence, fallback evidence mapping and optional dashboard handoff.
+- [x] Preserve the tested software stack, contracts and Phase 1–6 evidence. Closure checks cover the relay bundle and operator documentation.
+- [x] Prepare the six-CMD operator sequence, existing synthetic rehearsal, fallback evidence mapping and dashboard handoff.
 - [ ] TA and Seif resolve T01/G01 live and academic acceptance. Before any direct genuine run, obtain separate approval for that specific operation and retain the authorized aggregate-only evidence.
 - [ ] Seif confirms the course rulings still open in D02, D08, D11 and D13, including Java 11 for NiFi, the minimized fallback, final CMD roles, checkpoint contents, evidence format, delivery channel and deadline.
 - [ ] Each owner verifies their submission artifact and completes a team rehearsal and individual teach-back. Seif signs off the final evidence set, presentation and private cover sheet before sending it.

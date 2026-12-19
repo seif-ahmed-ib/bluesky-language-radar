@@ -5,6 +5,8 @@ flowchart LR
     W["WebSocket (loopback for synthetic tests)"] --> A
     W --> B
     J["Approved Jetstream · bounded genuine pilot"] --> B
+    J -.-> G["G01 · HAProxy TLS relay<br/>Selected design, live acceptance open"]
+    G -.-> A
     M["I02 manual ready file"] --> A
     M --> B
     R["I03 minimized JSONL replay and manifest"] --> A
@@ -23,4 +25,4 @@ There is one active publisher and inbox reader for the live lane. The adapters s
 
 The merged Spark application uses a single aggregation per running profile. Complete prints preliminary per-window counts and per-post shares. Append is a separate isolated test for watermark finalization and late data. Resume using identical compatible settings. Use fresh state for a fresh run. [Spark operation](../../spark/README.md)
 
-Ubuntu WSL2 hosts the tested synthetic paths and the verified genuine Mode B pilot. The pilot reconciled timed manual input and Spark checkpoint recovery on the shared Kafka pipeline. Direct genuine Mode A and genuine replay remain gated, and future genuine Mode B runs require approval. [Phase 1 results](../progress/PROJECT_STATUS.md#phase-1--bounded-genuine-mode-b-pilot) · [Decision log](../decisions/DECISION_LOG.md)
+Ubuntu WSL2 hosts the tested synthetic paths, the verified genuine Mode B pilot and both historical genuine recorded replays. The Mode B pilot reconciled timed manual input and Spark checkpoint recovery on the shared Kafka pipeline. The selected Mode A design adds HAProxy between the public endpoint and stock NiFi. The loopback leg uses pinned mutual TLS. HAProxy checks the public chain and hostname on the upstream leg. Its live evidence and academic approval remain open. Future genuine activity is separately authorized. [Phase 1 results](../progress/PROJECT_STATUS.md#phase-1--bounded-genuine-mode-b-pilot) · [G01 design](../../nifi/relay/README.md)

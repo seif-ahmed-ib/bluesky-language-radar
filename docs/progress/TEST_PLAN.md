@@ -3,24 +3,24 @@ This table preserves the original planning baseline and records scoped phase res
 
 | ID | Owner | Action / evidence | Status |
 |---|---|---|---|
-| T01 | N/P | 10-minute real NiFi source; first queue and sanitized provenance, shape/rate/reconnect | PARTIAL · Python source observation passed; direct genuine NiFi evidence blocked by G01 |
+| T01 | N/P | 10-minute genuine source through NiFi; first queue and sanitized provenance, shape/rate/reconnect | OPEN · Python observation passed; HAProxy is the selected design and passed isolated TLS checks. The ten-minute genuine NiFi observation still requires academic clearance, separate leader authorization and measured evidence. [Acceptance runbook](../team/LIVE_ACCEPTANCE.md) |
 | T02 | N/P | Known input; kept/rejected by reason including create-only | PASS · scoped synthetic evidence at `ddd3d4090c249e4aa2ec99cbc34c8523c62c6ef9` and in the Phase 5 rehearsal. Genuine source verification stays under T01. |
 | T03 | K/N | Isolated topic; exact NiFi-to-consumer count after drain | PASS · Phase 2 recorded replay, 1,000 acknowledged and independently read at `[0, 1000)` |
 | T04 | N/S/L | Genuine minimized NiFi replay; independent expected windows/shares | PASS · 1,000 genuine recorded values and 25 Complete-mode rows matched the oracle at `750e7eced7c8282f21013f1d1544a42d0c070ab8` |
 | T05 | K/N/S | Restart NiFi and Spark same profile/checkpoint; resumed offsets/state | PASS · Phase 5 synthetic NiFi and Spark restarted on the same repositories and checkpoint. An additional manual event advanced Kafka and Spark from 4 to 5 with the same Spark query ID. Phase 2 separately verified genuine recorded checkpoint continuity. |
 | T06 | N/L | Small queue threshold; stop downstream, start upstream, resume/drain | PASS · prior synthetic evidence. Mohamed reported this case at `9cba1f34d7f93d0cc166cf2e2bb9262161fab9bc` in [PR #12](https://github.com/seif-ahmed-ib/bluesky-language-radar/pull/12), merged to his verification branch. Separately, [PR #13](https://github.com/seif-ahmed-ib/bluesky-language-radar/pull/13) verified the Funnel cleanup stall and queue drain. |
-| T07 | N/K/S | A live end-to-end | NOT RUN |
+| T07 | N/K/S | A live end-to-end | NOT RUN · synthetic relay and adapter evidence exists; genuine live rollout remains gated |
 | T08 | P/K/S | B live end-to-end | PASS · bounded genuine B at `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15` |
 | T09 | P/L | NiFi stopped, B active, Kafka/Spark retained | PARTIAL · genuine B with NiFi off verified; genuine handover open |
-| T10 | N/P/L | Same fixture on isolated topics; semantic parity | NOT RUN |
+| T10 | N/P/L | Same fixture on isolated topics; semantic parity | PASS · synthetic scoped A/B Kafka and Spark comparison in PR #13 at `ddd3d4090c249e4aa2ec99cbc34c8523c62c6ef9`; genuine recorded parity is under T19 |
 | T11 | N/P/S | Strict schema negatives | NOT RUN |
-| T12 | P/N/S | Manual A during live, timed | NOT RUN |
+| T12 | P/N/S | Manual A during live, timed | PARTIAL · Phase 5 synthetic manual input reached NiFi, Kafka and Spark during the fixture session; genuine timed Mode A remains open |
 | T13 | P/S | Manual B during live, timed | PASS · both Phase 1 markers matched their Kafka offsets and Spark batches |
 | T14 | S/L | Approved expected counts/shares | PARTIAL · genuine B Complete output matched the bounded-cut oracle |
 | T15 | S/N/P | Distinct multi-tag counts | PARTIAL · genuine B Complete denominator and tag contributions verified |
 | T16 | N/P | Missing/empty/invalid langs | NOT RUN |
 | T17 | N/P/S | Malformed JSON and independent mutants | NOT RUN |
-| T18 | S | Watermark closure/late event | NOT RUN |
+| T18 | S | Watermark closure/late event | PASS · isolated synthetic Append watermark and late-event case in merged WP06 at `9cba1f34d7f93d0cc166cf2e2bb9262161fab9bc`; the genuine replay evidence used Complete mode |
 | T19 | N/P/S | Offline genuine replay both paths | PASS · Phase 2 replayed the same sealed artifact through NiFi and Python; ordered C01 cuts and independent Spark counts and shares matched |
 | T20 | S/K | Checkpoint resume | PASS · Phase 1 Spark resumed at 10,865; Phase 2 cold-resumed at 1,000 and reached 2,000 with the same query identity |
 | T21 | L/N/P | Handover, no dual live, gap log | NOT RUN |
