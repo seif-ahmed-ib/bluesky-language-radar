@@ -1,5 +1,9 @@
 # Project status
 
+## Final closure review
+
+Merged baseline `fb6cde82746daebdf9ee5ea5af3706bdb5211c96` includes PRs #16–#22. HAProxy is the selected technical design for genuine Mode A. Offline provisioning verified the local identity stores, exact pins, certificate validity, and rendered HAProxy syntax using an isolated address. Existing tests support the TLS and dashboard behavior. T01 and G01 live and academic acceptance remain open. The operator still needs to confirm the dedicated private runtime, live approvals and acceptance evidence. [Six-CMD plan](../team/LIVE_ACCEPTANCE.md) · [Submission matrix](../team/FINAL_DELIVERY.md)
+
 ## Phase 6 — Delivery documentation
 
 The submission manifest, five-CMD handoff, owner presentation order and official-test evidence index are documented against merged Phase 5 baseline `a4aca0632752420c4eb3f7144328efe138e2962a`. The delivery checklist keeps T01/G01 direct genuine NiFi verification and academic acceptance open. Team rehearsal, final artifact review and Seif's submission sign-off remain pending. [Final delivery package](../team/FINAL_DELIVERY.md)
@@ -22,7 +26,7 @@ The Streamlit dashboard reads the same sanitized Complete and Append aggregate s
 
 ## Phase 3 — G01 relay candidate
 
-The isolated WSL TLS checks passed with the Ubuntu HAProxy 2.8.30 package, stock NiFi 1.28.1 and Java 11. Stock `ConnectWebSocket` delivered one exact synthetic text FlowFile through the mTLS loopback relay. A CA-trusted upstream certificate for the wrong hostname produced no HTTP upgrade and no text FlowFile. The focused local checks also passed. NiFi refused a replacement relay leaf with the same subject and IP SAN, and HAProxy refused a client certificate with the expected subject and an unauthorized key. G01, academic acceptance of the TLS boundary, and genuine activation remain open. [Implementation, acceptance and five-CMD activation plan](../../nifi/relay/README.md)
+The isolated WSL TLS checks passed with the Ubuntu HAProxy 2.8.30 package, stock NiFi 1.28.1 and Java 11. Stock `ConnectWebSocket` delivered one exact synthetic text FlowFile through the mTLS loopback relay. A CA-trusted upstream certificate for the wrong hostname produced no HTTP upgrade and no text FlowFile. The focused local checks also passed. NiFi refused a replacement relay leaf with the same subject and IP SAN, and HAProxy refused a client certificate with the expected subject and an unauthorized key. G01, academic acceptance of the TLS boundary, and genuine activation remain open. [Relay evidence and offline preflight](../../nifi/relay/README.md)
 
 ## Phase 2 — Genuine minimized capture and recorded replay
 
@@ -118,12 +122,12 @@ These are projected project risks, not demonstrated code defects. Probability H/
 
 | Risk | Severity / probability | Component · owner · due | Prevention or mitigation | Detection / evidence | Status |
 |---|---|---|---|---|---|
-| Integration failure or disconnected stages | Critical / H | All · L/all · M05–M07/M13 | Thin A/B and complete entrypoints, fix first failing interface | Actual offsets→output, full launch from merged checkout | Synthetic WP06 and bounded genuine B passed; direct genuine A and final merged regression open |
-| Late pilot or source/API interruption | High / H | Source · N/P/L · M04/M06–M07/M12 | Earliest approved pilot; bounded reconnect and approved capture | T01 genuine 10 min, S01, genuine A/B and fallback evidence | Python source observation and single-connection B pilot passed; recovery, A and fallback open |
-| Identifier exposure | High / M | Ingress/cache/evidence · L/N/P · before genuine use | Private token, minimal local capture, control provenance and retention | D08 approval, T23 export/log/Kafka/provenance checks | B cut verified as exact C01; genuine capture, replay and NiFi provenance open |
-| Contract mismatch | High / M | N/P/K/S · L/all · M02–M07 | Shared C01–C06/vectors with affected-owner review | T10/T11 parity and strict validation | Open |
-| Versions or configuration drift | High / H | Stack/config · K/L · M03/M05 | Verify exact builds, compare effective native settings, preserve legacy | T24/S03 evidence and local parity checks | Open |
-| Cache loss or residual duplicates | High / M | Ingress/publish · N/P/L · M06/M07/M12 | Bounded cache, retry downstream of dedup; expose uncertainty | T22 cache/ack failure and controlled cuts | Open |
+| Integration failure or disconnected stages | Critical / H | All · L/all · M05–M07/M13 | Thin A/B and complete entrypoints, fix first failing interface | Actual offsets→output, full launch from merged checkout | Synthetic A/B, genuine B and both genuine recorded cuts verified. Live A and the final operator rehearsal remain open. |
+| Late pilot or source/API interruption | High / H | Source · N/P/L · M04/M06–M07/M12 | Bound and monitor an approved pilot | T01 genuine 10 min, S01, genuine A/B and fallback evidence | Python observation and bounded B pilot passed. Phase 2 recorded fallback passed. T01 through NiFi remains open. |
+| Identifier exposure | High / M | Ingress/cache/evidence · L/N/P · before genuine use | Private token, minimal local capture, control provenance and retention | D08 approval, T23 export/log/Kafka/provenance checks | Exact live B and recorded C01 cuts and minimized capture verified. Genuine live NiFi provenance and academic acceptance remain open. |
+| Contract mismatch | High / M | N/P/K/S · L/all · M02–M07 | Shared C01–C06/vectors with affected-owner review | T10/T11 parity and strict validation | Synthetic A/B and recorded C01 agreement verified for audited cuts. Live A evidence remains open. |
+| Versions or configuration drift | High / H | Stack/config · K/L · M03/M05 | Verify exact builds, compare effective native settings, preserve legacy | T24/S03 evidence and local parity checks | Offline relay dependencies, stock NARs and cached connector checked. Final private runtime configuration and course version decisions remain open. |
+| Cache loss or residual duplicates | High / M | Ingress/publish · N/P/L · M06/M07/M12 | Bounded cache, retry downstream of dedup; expose uncertainty | T22 cache/ack failure and controlled cuts | Synthetic duplicate suppression verified. A cache restart or handover can re-admit identities. The full optional recovery fault matrix remains open. |
 | Wrong shares or checkpoint behavior | High / M | Spark/state · S/K/L · M08/M12 | Approved denominator; profile isolation, compatible restart | T14/T15/T18/T20 expected/actual and offsets | Genuine B Complete counts and restart verified; Append evidence remains synthetic and TA acceptance open |
 | Missing evidence or demo failure | High / M | Integration/delivery · L/all · M13/M14 | Save sanitized evidence by SHA, rehearse complete launch and fallback | Traceable tests, live five CMD and approved backup | Phase 5 synthetic rehearsal passed both modes. Genuine Mode A acceptance and final team rehearsal remain open. |
 | Knowledge or onboarding gap | High / M | Team · L/all · onboarding/M14 | Teach-back during feature delivery, authorized access and setup support | Member demonstrations and accepted access | Open, teach-back not tested |
