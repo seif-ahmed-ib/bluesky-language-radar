@@ -13,5 +13,7 @@ Every member should point to one record crossing the interfaces from ingress to 
 | What changes when Spark restarts? | Show the same checkpoint and query ID, a new run ID and a new event advancing the retained offset. Complete-mode counts can reappear as the window snapshot is printed again. |
 | Why can language shares sum above 100 percent? | A post contributes once to its window denominator and once per distinct language tag it contains. The dashboard reads Spark's existing aggregate and applies the same scope. |
 | Which evidence supports the genuine source and fallback? | Distinguish the genuine Python receive-only observation, the bounded live Python pilot, the genuine recorded replay cuts and the synthetic NiFi relay evidence. T01/G01 direct genuine NiFi and formal academic acceptance are open. |
+| Where does each TLS check happen? | Show the two legs of the selected Mode A design. NiFi authenticates the exact relay leaf. HAProxy verifies the pinned NiFi client locally and the verified chain and hostname upstream. The genuine processor remains disabled outside an approved run. |
+| How do we recover from a failed check? | Stop intake, retain Hold and checkpoint state, and compare ACKs and offsets. A compatible restart keeps the existing scope and checkpoint. A reset uses fresh isolated state. |
 
-[Presentation order and submission evidence](FINAL_DELIVERY.md)
+[Presentation order and submission evidence](FINAL_DELIVERY.md) · [Viva cheat sheet](DEMO_CHEAT_SHEET.md)
