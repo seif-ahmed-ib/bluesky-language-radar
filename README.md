@@ -136,7 +136,7 @@ Omar covers both Kafka/infrastructure and Python/manual input within the four-pe
 | Architecture and interfaces | [Architecture](docs/architecture/ARCHITECTURE.md) · [Integration index](docs/integration/INTEGRATION_CONTRACT.md) · [Manual and replay inputs](docs/integration/FILE_INTERFACE.md) |
 | Runtime and decisions | [Compatibility matrix](docs/environment/COMPATIBILITY_MATRIX.md) · [Example config](config/project.example.json) · [Decision log](docs/decisions/DECISION_LOG.md) |
 | Roadmap and risk | [Project status](docs/progress/PROJECT_STATUS.md) · [Execution overlay and risk register](docs/progress/PROJECT_STATUS.md#execution-overlay-m00m14) |
-| Team and demo | [Final delivery and handover](docs/team/FINAL_DELIVERY.md) · [Work packages](docs/team/work-packages/README.md) · [Demo runbook](docs/team/DEMO_RUNBOOK.md) · [Viva guide](docs/team/VIVA_GUIDE.md) |
+| Team and demo | [Final delivery and handover](docs/team/FINAL_DELIVERY.md) · [Viva cheat sheet](docs/team/DEMO_CHEAT_SHEET.md) · [Six-CMD live acceptance](docs/team/LIVE_ACCEPTANCE.md) · [Synthetic runbook](docs/team/DEMO_RUNBOOK.md) · [Work packages](docs/team/work-packages/README.md) · [Viva guide](docs/team/VIVA_GUIDE.md) |
 
 ### Document authority
 
