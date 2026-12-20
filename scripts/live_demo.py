@@ -285,27 +285,35 @@ def manual(run):
                         run.config["nifi_home"] / "private/manual-cli/producer/src/manual_input.py", "en, ar"], check=True)
 
 
-def nifi(run):
-    run.require_approval()
+def verify_relay(run, live_configuration=False):
+    relay_env = os.environ | {"LD_LIBRARY_PATH": str(run.config["relay_lib"])}
+    subprocess.run([run.config["python"], "-B", ROOT / "nifi/relay/prepare.py", "check", run.config["relay_home"],
+                    "--haproxy", run.config["haproxy"]], env=relay_env, check=True)
+    if live_configuration:
+        subprocess.run([run.config["haproxy"], "-c", "-f", run.config["relay_home"] / "haproxy.cfg"],
+                       env=relay_env, check=True, timeout=10)
+
+
+def nifi(run, confirm=None, started=None):
+    if confirm is None:
+        run.require_approval()
     require(run.watchdog() == (run.baseline(), run.baseline()), "Kafka and Spark must match the authorized baseline")
     require_spark_start(run)
     m = load_helper(run.config["admin_dir"] / "final-mode-a-maintenance.py")
     require(m.HOME == run.config["nifi_home"], "Private helper points at another NiFi runtime")
     props = (m.HOME / "conf/nifi.properties").read_text()
     require("nifi.flowcontroller.autoResumeState=false" in props.splitlines(), "NiFi auto-resume must be disabled")
-    relay_env = os.environ | {"LD_LIBRARY_PATH": str(run.config["relay_lib"])}
-    subprocess.run([run.config["python"], "-B", ROOT / "nifi/relay/prepare.py", "check", run.config["relay_home"],
-                    "--haproxy", run.config["haproxy"]], env=relay_env, check=True)
-    subprocess.run([run.config["haproxy"], "-c", "-f", run.config["relay_home"] / "haproxy.cfg"],
-                   env=relay_env, check=True, timeout=10)
+    verify_relay(run, live_configuration=True)
     run.nifi("start")
+    if started is not None:
+        started()
     m.await_result(lambda: any(row.split()[3] == "127.0.0.1:18445" for row in m.listeners()),
                    "NiFi admin HTTPS did not start", seconds=120)
     with m.tls_context(m.PRIVATE / "admin-tls") as tls:
         identity = m.API(tls).call("/flow/current-user")
         require(identity["identity"] == m.ADMIN and identity["anonymous"] is False, "NiFi administrator mismatch")
-    print("PASS NiFi admin mTLS. Open the Chrome canvas before activation.", flush=True)
-    activate(run, m)
+    print("PASS NiFi admin mTLS. Open Chrome from CMD 4 before activation.", flush=True)
+    activate(run, m, confirm)
 
 
 def require_spark_start(run):
@@ -373,6 +381,25 @@ def verify_cut(run, start, end):
     return modes, marker_offset
 
 
+def check_storage(run):
+    storage = private(kafka.validate_config(run.config["kafka_config"]), True)
+    shared_disk = {storage.stat().st_dev, run.state.parent.stat().st_dev, run.config["nifi_home"].stat().st_dev}
+    require(len(shared_disk) == 1, "The configured Kafka, Spark and NiFi paths must share the monitored filesystem")
+
+
+def dashboard(run):
+    os.execv("/bin/bash", ["bash", ROOT / "dashboard/run.sh", "--output", run.state / "output/live",
+                          "--mode", "complete", "--source", "live-a"])
+
+
+def chrome(run):
+    log = run.state / f"chrome-{time.time_ns()}.log"
+    with log.open("x") as output:
+        subprocess.Popen([run.config["chrome"]], stdin=subprocess.DEVNULL, stdout=output,
+                         stderr=subprocess.STDOUT, start_new_session=True)
+    print("Chrome launch requested. This CMD is available for the manual marker.")
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("run")
@@ -384,9 +411,7 @@ def main():
     run = Run(args.run)
     config = run.config["kafka_config"]
     if args.action in ("check", "init"):
-        storage = private(kafka.validate_config(config), True)
-        shared_disk = {storage.stat().st_dev, run.state.parent.stat().st_dev, run.config["nifi_home"].stat().st_dev}
-        require(len(shared_disk) == 1, "The configured Kafka, Spark and NiFi paths must share the monitored filesystem")
+        check_storage(run)
         if args.action == "init":
             require(run.state.resolve() == run.state, "Spark runtime must use a canonical path")
             run.state.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -421,14 +446,9 @@ def main():
                     "Latest Spark launch has no verified BLR_STOP. Review evidence before stopping Kafka.")
             kafka.stop(config)
     elif args.action == "dashboard":
-        os.execv("/bin/bash", ["bash", ROOT / "dashboard/run.sh", "--output", run.state / "output/live",
-                              "--mode", "complete", "--source", "live-a"])
+        dashboard(run)
     elif args.action == "chrome":
-        log = run.state / f"chrome-{time.time_ns()}.log"
-        with log.open("x") as output:
-            subprocess.Popen([run.config["chrome"]], stdin=subprocess.DEVNULL, stdout=output,
-                             stderr=subprocess.STDOUT, start_new_session=True)
-        print("Chrome launch requested. This CMD is available for the manual marker.")
+        chrome(run)
 
 
 if __name__ == "__main__":
