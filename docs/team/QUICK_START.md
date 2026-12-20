@@ -1,6 +1,6 @@
 # Bluesky Language Radar quick start
 
-## Open the six CMD windows
+## Open the six CMD tabs
 
 Open **Windows Command Prompt** in the reviewed repository folder. In Explorer, type `cmd` in the folder's address bar. Run:
 
@@ -8,11 +8,11 @@ Open **Windows Command Prompt** in the reviewed repository folder. In Explorer, 
 blr prepare
 ```
 
-This CMD becomes the monitoring window. BLR verifies the installed tools, private NiFi and relay configuration, certificates, Chrome pin, and available ports. It creates a fresh private workspace and opens the other five CMD windows in the right folder. Preparation creates no genuine authorization. The launcher uses the approved, already provisioned WSL2 environment.
+BLR verifies the installed tools, private NiFi and relay configuration, certificates, Chrome pin, and available ports. It creates a fresh private workspace and opens one Windows Terminal window with six numbered CMD tabs in the repository folder. Use tab 2 for monitoring. Preparation creates no genuine authorization. The launcher uses the approved, already provisioned WSL2 environment.
 
 ## Start in this order
 
-| Order | CMD | Type | Wait for |
+| Order | CMD tab | Type | Wait for |
 | --- | --- | --- | --- |
 | 1 | 1 · Kafka | `blr kafka` | Kafka starts in the foreground. |
 | 2 | 2 · Monitoring | `blr monitor` | `PASS Kafka retention` and a recorded starting offset. |
