@@ -424,7 +424,11 @@ def main():
         os.execv("/bin/bash", ["bash", ROOT / "dashboard/run.sh", "--output", run.state / "output/live",
                               "--mode", "complete", "--source", "live-a"])
     elif args.action == "chrome":
-        os.execv(run.config["chrome"], [run.config["chrome"]])
+        log = run.state / f"chrome-{time.time_ns()}.log"
+        with log.open("x") as output:
+            subprocess.Popen([run.config["chrome"]], stdin=subprocess.DEVNULL, stdout=output,
+                             stderr=subprocess.STDOUT, start_new_session=True)
+        print("Chrome launch requested. This CMD is available for the manual marker.")
 
 
 if __name__ == "__main__":
