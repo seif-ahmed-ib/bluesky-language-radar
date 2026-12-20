@@ -1,0 +1,142 @@
+"""Focused launcher guards and real POSIX signal delivery with disposable fixtures."""
+
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import live_demo as live
+
+
+def supervise(root):
+    live.ROOT = root
+    run = SimpleNamespace(state=root, config={"spark_home": root}, jars=[], baseline=lambda: 0)
+    run.create = lambda name, value: (root / name).write_text(json.dumps(value))
+    live.spark(run)
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "The launcher runs in WSL")
+class LauncherTest(unittest.TestCase):
+    def test_manual_command_has_no_intake_activation_path(self):
+        with tempfile.TemporaryDirectory() as area:
+            run = SimpleNamespace(state=Path(area))
+            with patch.object(live.subprocess, "run") as command, self.assertRaisesRegex(ValueError, "not active"):
+                live.manual(run)
+            command.assert_not_called()
+
+    def test_stale_spark_progress_stays_unhealthy_even_with_zero_lag(self):
+        with tempfile.TemporaryDirectory() as area:
+            run = object.__new__(live.Run)
+            run.state = Path(area)
+            sample = dict(utc="2000-01-01T00:00:00+00:00", kafka=0, spark=0, healthy=True)
+            (run.state / "monitor.jsonl").write_text(json.dumps(sample) + "\n")
+            with live.lock(run.state / "monitor.lock"), live.lock(run.state / "spark.lock"):
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    run.watchdog()
+
+    def test_missing_approval_fails_before_nifi_or_relay_start(self):
+        run = Mock()
+        run.require_approval.side_effect = ValueError("Fresh leader authorization is missing")
+        with self.assertRaisesRegex(ValueError, "authorization is missing"):
+            live.nifi(run)
+        run.nifi.assert_not_called()
+
+    def test_authorization_rejects_changed_baseline_and_consumed_attempt(self):
+        with tempfile.TemporaryDirectory() as area:
+            run = object.__new__(live.Run)
+            run.state, run.id = Path(area), "mode-a-fixture"
+            (run.state / "authorization.json").touch()
+            permit = dict(run=run.id, commit="a" * 40, baseline=1, academic_clearance=True,
+                          expires_utc="2090-01-01T00:00:00+00:00")
+            run.read = lambda name: permit if name == "authorization.json" else {"end": 2}
+            with patch.object(live.subprocess, "check_output", side_effect=["a" * 40, "", "a" * 40, ""]):
+                with self.assertRaisesRegex(ValueError, "starting offset"):
+                    run.require_approval()
+                permit["baseline"] = 2
+                marker = run.state / "attempt"
+                marker.write_text("original")
+                with self.assertRaisesRegex(ValueError, "already attempted"):
+                    run.require_approval()
+                self.assertEqual(marker.read_text(), "original")
+
+    def test_exact_cut_accepts_manual_marker_and_rejects_a_kafka_key(self):
+        record = Mock()
+        record.error.return_value = None
+        record.offset.return_value = 1
+        record.key.return_value = None
+        record.headers.return_value = None
+        record.value.return_value = json.dumps({"schema_version": 1, "source_mode": "manual", "languages": ["en", "ar"],
+                                                "event_time_us": time.time_ns() // 1000}).encode()
+        consumer = Mock()
+        consumer.get_watermark_offsets.return_value = (0, 2)
+        consumer.poll.return_value = record
+        backend = SimpleNamespace(Consumer=Mock(return_value=consumer),
+                                  TopicPartition=lambda topic, partition: SimpleNamespace(topic=topic, partition=partition))
+        with patch.dict(sys.modules, confluent_kafka=backend):
+            counts, manual_offset = live.verify_cut(SimpleNamespace(id="mode-a-fixture"), 1, 2)
+            self.assertEqual((counts, manual_offset), ({"live": 0, "manual": 1}, 1))
+            self.assertFalse(backend.Consumer.call_args.args[0]["enable.auto.commit"])
+            consumer.commit.assert_not_called()
+            record.key.return_value = b"invalid-synthetic-key"
+            with self.assertRaisesRegex(ValueError, "Invalid C01"):
+                live.verify_cut(SimpleNamespace(id="mode-a-fixture"), 1, 2)
+
+    def test_spark_shutdown_targets_the_verified_child_and_records_its_cut(self):
+        with tempfile.TemporaryDirectory() as area:
+            root = Path(area)
+            app = root / "spark/src/main.py"
+            app.parent.mkdir(parents=True)
+            app.write_text(
+                "import signal, time\n"
+                "def stop(*_):\n"
+                "    print('BLR_STOP {\"processed_end\": {}}', flush=True)\n"
+                "    raise SystemExit(0)\n"
+                "signal.signal(signal.SIGTERM, stop)\n"
+                "print('BLR_START {\"master\": \"local[*]\", \"profile\": \"live\", \"topic\": \"bluesky-languages\", \"mode\": \"complete\"}', flush=True)\n"
+                "while True:\n"
+                "    time.sleep(0.1)\n"
+            )
+            submit = root / "bin/spark-submit"
+            submit.parent.mkdir()
+            submit.write_text(f"#!{sys.executable}\nimport subprocess, sys, threading\ni = sys.argv.index({str(app)!r})\n"
+                              "status = []\n"
+                              "worker = threading.Thread(target=lambda: status.append(subprocess.call([sys.executable, *sys.argv[i:]])))\n"
+                              "worker.start()\nworker.join()\nsys.exit(status[0])\n")
+            submit.chmod(0o700)
+            process = subprocess.Popen([sys.executable, __file__, "--fixture", area],
+                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            try:
+                deadline = time.monotonic() + 10
+                while time.monotonic() < deadline:
+                    if any("BLR_START " in log.read_text() for log in root.glob("spark-*.log")):
+                        break
+                    self.assertIsNone(process.poll())
+                    time.sleep(0.05)
+                else:
+                    self.fail("The local fixture did not start")
+                os.kill(process.pid, signal.SIGINT)
+                os.kill(process.pid, signal.SIGINT)
+                output, _ = process.communicate(timeout=10)
+                self.assertEqual(process.returncode, 0, output)
+                self.assertIn("Waiting for Spark BLR_STOP", output)
+                self.assertIn("BLR_STOP", output)
+                self.assertEqual(len(list(root.glob("spark-stop-*"))), 1)
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                    process.communicate(timeout=10)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--fixture":
+        supervise(Path(sys.argv[2]))
+    else:
+        unittest.main()
