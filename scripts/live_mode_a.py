@@ -46,13 +46,48 @@ def processor_maps(api, group):
             {item["component"]["name"]: item["component"] for item in services})
 
 
-def counters(api):
+COUNTER_KEYS = ("received", "filtered", "invalid", "admitted", "acknowledged", "duplicate",
+                "source_failure", "adapter_failure", "pending_classification", "publish_failed")
+
+
+def counter_scopes(processors):
+    scopes = {}
+    for key in COUNTER_KEYS:
+        name = "Count " + key.replace("_", " ")
+        processor = processors[name]
+        if (processor["type"] != "org.apache.nifi.processors.standard.UpdateCounter"
+                or processor["config"]["properties"].get("counter-name") != "BLR " + key
+                or processor["config"]["properties"].get("delta") != "1"):
+            raise ValueError(f"Unexpected NiFi counter configuration for {name}")
+        scopes[key] = f"{name} ({processor['id']})"
+    if len(set(scopes.values())) != len(scopes):
+        raise ValueError("Ambiguous NiFi processor counter scopes")
+    return scopes
+
+
+def counters(api, scopes, required=()):
     rows = api.call("/counters")["counters"]["aggregateSnapshot"]["counters"]
     result = {}
+    global_keys = set()
     for row in rows:
-        if row["name"].startswith("BLR "):
-            key = row["name"][4:]
-            result[key] = result.get(key, 0) + int(str(row["valueCount"]).replace(",", ""))
+        name = row["name"]
+        key = name.removeprefix("BLR ")
+        if key == name or key not in scopes:
+            continue
+        context = row["context"]
+        if context.startswith("All "):
+            global_keys.add(key)
+        if context != scopes[key]:
+            continue
+        if key in result:
+            raise ValueError(f"Ambiguous processor-scoped NiFi counter: {key}")
+        value = row["valueCount"]
+        if type(value) is not int or value < 0:
+            raise ValueError(f"Invalid processor-scoped NiFi counter: {key}")
+        result[key] = value
+    missing = (set(required) | global_keys) - result.keys()
+    if missing:
+        raise ValueError("Missing processor-scoped NiFi counters: " + ", ".join(sorted(missing)))
     return result
 
 
@@ -74,6 +109,16 @@ def watch_queues(queues, since):
 def observe(api, controller, run, group, check_stop):
     m = controller.m
     procs, services = processor_maps(api, group)
+    scopes = counter_scopes(procs)
+    previous_counters = {}
+
+    def sample_counters(required=()):
+        values = counters(api, scopes, previous_counters.keys() | set(required))
+        if any(values[key] < old for key, old in previous_counters.items()):
+            raise ValueError("A processor-scoped NiFi counter decreased")
+        previous_counters.update(values)
+        return values
+
     source = procs["Genuine WebSocket"]["id"]
     manual = procs["Read complete manual ready files"]["id"]
     jetty = services["Genuine Jetty client"]["id"]
@@ -122,7 +167,7 @@ def observe(api, controller, run, group, check_stop):
         queues = [entry["connectionStatusSnapshot"] for entry in status["connectionStatusSnapshots"]]
         m.require(len(queues) == 59, "Incomplete queue telemetry")
         watch_queues(queues, since)
-        observed = counters(api)
+        observed = sample_counters()
         m.require(all(observed.get(key, 0) == before.get(key, 0) for key in
                       ("publish_failed", "pending_classification", "source_failure", "adapter_failure")),
                   "NiFi reported a source or delivery failure")
@@ -138,7 +183,7 @@ def observe(api, controller, run, group, check_stop):
                 print("MANUAL NOW: submit the single approved marker in CMD 4.", flush=True)
             time.sleep(0.3)
 
-    before = counters(api)
+    before = sample_counters()
     baseline = receipt()
     start = run.baseline()
     m.require(run.watchdog() == (start, start) and run.latest() == start, "Baseline offsets changed")
@@ -217,9 +262,10 @@ def observe(api, controller, run, group, check_stop):
         if failed:
             run.create("cleanup-failed", failed)
             raise ValueError("Closure did not fully pass; keep Kafka and Spark available, preserve evidence")
-        after = counters(api)
+        after = sample_counters(("received", "admitted", "acknowledged") if completed else ())
         run.create("closure", {"complete_observation": completed, "observation_seconds": seconds,
                                "first_receipt_utc": first if started is not None else None,
+                               "counter_scope": "processor",
                                "closed_utc": utc(), "deltas": {k: v - before.get(k, 0) for k, v in after.items()}})
         print("PASS intake and relay stopped, queues drained, publication false. Reconcile in CMD 2.", flush=True)
 

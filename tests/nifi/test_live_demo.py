@@ -28,6 +28,31 @@ def supervise(root):
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "The launcher runs in WSL")
 class LauncherTest(unittest.TestCase):
+    def test_counter_snapshot_selects_only_the_reviewed_processor_context(self):
+        scope = "Count acknowledged (processor-id)"
+        def row(context, value, name="BLR acknowledged"):
+            return dict(context=context, name=name, valueCount=value)
+
+        cases = (
+            ("processor only", [row(scope, 7)], (), {"acknowledged": 7}),
+            ("both scopes", [row(scope, 7), row("All Processors", 7)], (), {"acknowledged": 7}),
+            ("unrelated", [row("Other (id)", 9), row(scope, 1, "custom")], (), {}),
+            ("unregistered", [], (), {}),
+            ("missing required", [], ("acknowledged",), "Missing"),
+            ("global only", [row("All Processors", 7)], (), "Missing"),
+            ("ambiguous", [row(scope, 7), row(scope, 7)], (), "Ambiguous"),
+            ("malformed", [row(scope, True)], (), "Invalid"),
+        )
+        for label, rows, required, expected in cases:
+            with self.subTest(label=label):
+                api = Mock()
+                api.call.return_value = {"counters": {"aggregateSnapshot": {"counters": rows}}}
+                if isinstance(expected, dict):
+                    self.assertEqual(mode_a.counters(api, {"acknowledged": scope}, required), expected)
+                else:
+                    with self.assertRaisesRegex(ValueError, expected):
+                        mode_a.counters(api, {"acknowledged": scope}, required)
+
     def test_manual_command_has_no_intake_activation_path(self):
         with tempfile.TemporaryDirectory() as area:
             run = SimpleNamespace(state=Path(area))
@@ -115,6 +140,7 @@ class LauncherTest(unittest.TestCase):
                                 await_result=lambda test, message, **_: live.require(test(), message))
         controller = SimpleNamespace(m=admin, change_gate=Mock(), proc_state=Mock())
         with patch.object(mode_a, "processor_maps", return_value=(processors, services)), \
+                patch.object(mode_a, "counter_scopes", return_value={}), \
                 patch.object(mode_a, "counters", return_value={}), patch.object(mode_a.subprocess, "Popen") as relay:
             with stop_signals() as check, self.assertRaises(Interrupted):
                 mode_a.observe(api, controller, run, "/group", check)
@@ -202,6 +228,7 @@ class LauncherTest(unittest.TestCase):
                               baseline=lambda: 1, latest=lambda: 1, watchdog=watchdog,
                               create=lambda name, value: records.update({name: value}))
         with patch.object(mode_a, "processor_maps", return_value=(processors, services)), \
+                patch.object(mode_a, "counter_scopes", return_value={}), \
                 patch.object(mode_a, "counters", return_value={}), patch.object(mode_a, "timer", simulate_timer), \
                 patch.object(mode_a, "stop_relay", stop), patch.object(mode_a.subprocess, "Popen", launch), \
                 patch.object(mode_a.subprocess, "check_output", sockets), \

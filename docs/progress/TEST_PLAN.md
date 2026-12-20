@@ -3,18 +3,18 @@ This table preserves the original planning baseline and records scoped phase res
 
 | ID | Owner | Action / evidence | Status |
 |---|---|---|---|
-| T01 | N/P | 10-minute genuine source through NiFi; first queue and sanitized provenance, shape/rate/reconnect | OPEN · The interrupted Mode A attempt at `7253c7a436a8576add28e6fccc4b92b7b4a95cdc` reconciled 881 genuine records with Spark lag zero. The first continuous interval after confirmed receipt was at most 20.498 seconds. Ten-minute evidence, separate authorization for the new attempt and academic acceptance remain open. [Acceptance runbook](../team/LIVE_ACCEPTANCE.md) |
+| T01 | N/P | 10-minute genuine source through NiFi; first queue and sanitized provenance, shape/rate/reconnect | TECHNICAL PASS · December 20, 2026 genuine Mode A at `dc9f5cb067211ab7c7860376516644794ec1ab66` recorded 600.017 monotonic seconds and passed the final health checks. The UTC receipt-to-closure bracket was 624.479 seconds. The exact Kafka cut `[25032,40619)` reconciled 15,587 ACKs after independent review found double-counting of counter scopes. The original audit failed and is retained. Formal academic approval remains pending. [Acceptance runbook](../team/LIVE_ACCEPTANCE.md) |
 | T02 | N/P | Known input; kept/rejected by reason including create-only | PASS · scoped synthetic evidence at `ddd3d4090c249e4aa2ec99cbc34c8523c62c6ef9` and in the Phase 5 rehearsal. Genuine source verification stays under T01. |
 | T03 | K/N | Isolated topic; exact NiFi-to-consumer count after drain | PASS · Phase 2 recorded replay, 1,000 acknowledged and independently read at `[0, 1000)` |
 | T04 | N/S/L | Genuine minimized NiFi replay; independent expected windows/shares | PASS · 1,000 genuine recorded values and 25 Complete-mode rows matched the oracle at `750e7eced7c8282f21013f1d1544a42d0c070ab8` |
 | T05 | K/N/S | Restart NiFi and Spark same profile/checkpoint; resumed offsets/state | PASS · Phase 5 synthetic NiFi and Spark restarted on the same repositories and checkpoint. An additional manual event advanced Kafka and Spark from 4 to 5 with the same Spark query ID. Phase 2 separately verified genuine recorded checkpoint continuity. |
 | T06 | N/L | Small queue threshold; stop downstream, start upstream, resume/drain | PASS · prior synthetic evidence. Mohamed reported this case at `9cba1f34d7f93d0cc166cf2e2bb9262161fab9bc` in [PR #12](https://github.com/seif-ahmed-ib/bluesky-language-radar/pull/12), merged to his verification branch. Separately, [PR #13](https://github.com/seif-ahmed-ib/bluesky-language-radar/pull/13) verified the Funnel cleanup stall and queue drain. |
-| T07 | N/K/S | A live end-to-end | NOT RUN · synthetic relay and adapter evidence exists; genuine live rollout remains gated |
+| T07 | N/K/S | A live end-to-end | PASS · genuine Mode A delivered 15,586 live records and one manual record. Final Spark end was 40,619 with lag zero. All 333 aggregate rows independently matched. |
 | T08 | P/K/S | B live end-to-end | PASS · bounded genuine B at `ca61611ccc6aac74615e4df7a8d9c68ddcd90c15` |
 | T09 | P/L | NiFi stopped, B active, Kafka/Spark retained | PARTIAL · genuine B with NiFi off verified; genuine handover open |
 | T10 | N/P/L | Same fixture on isolated topics; semantic parity | PASS · synthetic scoped A/B Kafka and Spark comparison in PR #13 at `ddd3d4090c249e4aa2ec99cbc34c8523c62c6ef9`; genuine recorded parity is under T19 |
 | T11 | N/P/S | Strict schema negatives | NOT RUN |
-| T12 | P/N/S | Manual A during live, timed | PARTIAL · Phase 5 synthetic manual input reached NiFi, Kafka and Spark during the fixture session; genuine timed Mode A remains open |
+| T12 | P/N/S | Manual A during live, timed | PASS · one genuine-run en/ar manual marker at Kafka offset 28,299, consumed in Spark batch 28. |
 | T13 | P/S | Manual B during live, timed | PASS · both Phase 1 markers matched their Kafka offsets and Spark batches |
 | T14 | S/L | Approved expected counts/shares | PARTIAL · genuine B Complete output matched the bounded-cut oracle |
 | T15 | S/N/P | Distinct multi-tag counts | PARTIAL · genuine B Complete denominator and tag contributions verified |
