@@ -42,7 +42,7 @@ The requirement IDs below are local tracking labels. L owns the leader work, N o
 
 | ID | Source | Required action | Owner | Acceptance evidence |
 |---|---|---|---|---|
-| T01 | A p.3 Source test; R02/R03/R20 | First ingestion processor shows real data. | N/P | Queue count and sanitized provenance, source smoke evidence |
+| T01 | A p.3 Source test; R02/R03/R20 | First ingestion processor shows real data over the ten-minute source test. | N/P | Partial genuine Mode A evidence at `7253c7a436a8576add28e6fccc4b92b7b4a95cdc`. The complete ten-minute observation remains open. [Test plan](../progress/TEST_PLAN.md) |
 | T02 | A p.3 Filter test; R04–R07 | Feed known matching and nonmatching records. | N/P | Expected versus observed routing and count by reason |
 | T03 | A p.3 Kafka test; R08–R10 | Compare messages NiFi publishes with console-consumer messages on isolated topic. | K/N | Exact reconciliation after drain, no unrelated traffic |
 | T04 | A p.3 End-to-end; R11/R12/R19 | Feed genuine saved response of known size through NiFi/Kafka/Spark. | N/S/L | Independently calculated counts/shares versus actual output; explain final window closure |
