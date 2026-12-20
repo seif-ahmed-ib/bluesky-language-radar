@@ -4,6 +4,8 @@
 
 <h1 align="center">Bluesky Language Radar</h1>
 
+For the viva, use the [five-CMD rehearsal](docs/team/ACADEMIC_DEMO.md). The [input](input/README.md), [output](output/README.md) and [checkpoint](checkpoints/README.md) guides show how to inspect the real run directories.
+
 <p align="center">
   <strong>Real-time language analytics from Bluesky Jetstream</strong><br />
   Two ingestion modes. One shared streaming pipeline.
