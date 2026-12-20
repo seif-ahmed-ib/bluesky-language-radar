@@ -115,7 +115,7 @@ One UTF-8 JSON object per Kafka message with a null key under the working C02 de
 
 ## Quick start
 
-Use the [five-CMD synthetic demonstration](docs/team/DEMO_RUNBOOK.md#five-cmd-synthetic-demonstration) to launch either mode from a team checkout, with an optional sixth CMD for the local dashboard. The runbook also covers prerequisites, a Kafka-to-Spark smoke test and controlled shutdown. Use fresh synthetic topics, inboxes and checkpoints. The [compatibility matrix](docs/environment/COMPATIBILITY_MATRIX.md) lists the tested stack and open version gates. Mode A also requires the [NiFi cache security preflight](nifi/documentation/README.md#cache-network-guard-and-mutual-tls).
+Use the [Windows CMD quick start](docs/team/QUICK_START.md) for the separately authorized genuine Mode A demonstration. Use the [five-CMD synthetic demonstration](docs/team/DEMO_RUNBOOK.md#five-cmd-synthetic-demonstration) to rehearse either mode with fresh synthetic topics, inboxes and checkpoints. The [compatibility matrix](docs/environment/COMPATIBILITY_MATRIX.md) lists the tested stack and open version gates. Mode A also requires the [NiFi cache security preflight](nifi/documentation/README.md#cache-network-guard-and-mutual-tls).
 
 ## Team
 
