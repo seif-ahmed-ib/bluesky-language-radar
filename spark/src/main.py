@@ -258,7 +258,7 @@ def run(args, profile, topic, offsets, checkpoint, output):
                   writer.trigger(processingTime=f"{PROJECT['trigger_seconds']} seconds"))
         query = writer.start()
         emit("START", {"profile": profile, "topic": topic, "mode": args.mode, "reference_us": args.reference_us,
-                       "query_id": query.id, "run_id": query.runId})
+                       "query_id": query.id, "run_id": query.runId, "master": spark.sparkContext.master})
         while query.isActive and not stop_requested:
             query.awaitTermination(0.25)
             previous = report_progress(query, output, previous, args.dashboard_metrics)

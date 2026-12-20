@@ -3,7 +3,7 @@ This table preserves the original planning baseline and records scoped phase res
 
 | ID | Owner | Action / evidence | Status |
 |---|---|---|---|
-| T01 | N/P | 10-minute genuine source through NiFi; first queue and sanitized provenance, shape/rate/reconnect | OPEN · Python observation passed; HAProxy is the selected design and passed isolated TLS checks. The ten-minute genuine NiFi observation still requires academic clearance, separate leader authorization and measured evidence. [Acceptance runbook](../team/LIVE_ACCEPTANCE.md) |
+| T01 | N/P | 10-minute genuine source through NiFi; first queue and sanitized provenance, shape/rate/reconnect | OPEN · The interrupted Mode A attempt at `7253c7a436a8576add28e6fccc4b92b7b4a95cdc` reconciled 881 genuine records with Spark lag zero. The first continuous interval after confirmed receipt was at most 20.498 seconds. Ten-minute evidence, separate authorization for the new attempt and academic acceptance remain open. [Acceptance runbook](../team/LIVE_ACCEPTANCE.md) |
 | T02 | N/P | Known input; kept/rejected by reason including create-only | PASS · scoped synthetic evidence at `ddd3d4090c249e4aa2ec99cbc34c8523c62c6ef9` and in the Phase 5 rehearsal. Genuine source verification stays under T01. |
 | T03 | K/N | Isolated topic; exact NiFi-to-consumer count after drain | PASS · Phase 2 recorded replay, 1,000 acknowledged and independently read at `[0, 1000)` |
 | T04 | N/S/L | Genuine minimized NiFi replay; independent expected windows/shares | PASS · 1,000 genuine recorded values and 25 Complete-mode rows matched the oracle at `750e7eced7c8282f21013f1d1544a42d0c070ab8` |

@@ -58,7 +58,7 @@ Use the `--packages` form in the submission command record. The tested five-CMD 
 
 | Test | Evidence to include | Status and scope |
 |---|---|---|
-| T01 · Source | Sanitized ten-minute Python source observation and prior G01 relay verification | **Open.** Python received 47,585 genuine frames and counted 26,016 eligible creates in the receive-only observation. The relay verification used synthetic traffic. The ten-minute genuine source observation through NiFi remains unexecuted. |
+| T01 · Source | Sanitized ten-minute Python source observation, G01 relay verification and partial genuine Mode A cut | **Open.** The Python receive-only observation counted 47,585 frames and 26,016 eligible creates. The interrupted Mode A run acknowledged 881 genuine records at Kafka `[24151,25032)`, with final Spark lag zero. It did not complete the ten-minute observation or manual marker. |
 | T02 · Filter | Phase 5 verdicts and earlier NiFi/Funnel checks | **Synthetic pass.** A repeat identity and two ineligible cases are accounted for. Normalized language tags, manual rejection and exact accepted values are demonstrated. |
 | T03 · Publish | Phase 2 NiFi acknowledgement cut `[0,1000)` and Phase 5 synthetic cuts | **Pass for the exercised paths.** The genuine cut used approved recorded replay. |
 | T04 · Fallback | Phase 2 matched 1,000 genuine recorded items and 25 Spark rows independently for each adapter | **Genuine recorded pass.** Academic acceptance of the minimized format stays open. |

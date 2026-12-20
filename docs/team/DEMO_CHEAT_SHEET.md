@@ -1,34 +1,27 @@
 # Bluesky Language Radar viva cheat sheet
 
-**Select one lane.** Use [six-CMD live acceptance](LIVE_ACCEPTANCE.md) only after academic and operator approval. T01/G01 genuine NiFi remains open. Use the [synthetic five-CMD runbook](DEMO_RUNBOOK.md#five-cmd-synthetic-demonstration) for isolated rehearsal when approved. An offline dashboard can show the labeled synthetic fixture without starting a pipeline.
+Use the stock NiFi canvas as the primary view. Streamlit shows the same Spark results on [127.0.0.1:8501](http://127.0.0.1:8501/). [Live acceptance and private setup](LIVE_ACCEPTANCE.md) · [Isolated synthetic rehearsal](DEMO_RUNBOOK.md#five-cmd-synthetic-demonstration) · [Submission evidence](FINAL_DELIVERY.md#official-test-evidence)
 
-Open each Windows CMD in the reviewed checkout and enter WSL for live work.
+## Mode A from six Windows CMD windows
 
-```cmd
-cd /d C:\Workspace\03_Projects\bluesky-language-radar
-wsl -d Ubuntu-24.04 --cd "%CD%" -- bash
-```
+Open each CMD in the reviewed repository. Use the same fresh `mode-a-viva-02` session name throughout. Prepare it once with `scripts\live.cmd mode-a-viva-02 init`. Use `check` if the session directory was already provisioned.
 
-Load the [shared WSL variables](LIVE_ACCEPTANCE.md#commands-and-terminal-order) in each shell. In order, wait for the indicated signal before moving on.
+| CMD | Copyable command | Continue when |
+| --- | --- | --- |
+| 1 · Kafka | `scripts\live.cmd mode-a-viva-02 kafka` | Broker starts in the foreground. |
+| 2 · Monitor and reconciliation | `scripts\live.cmd mode-a-viva-02 monitor` | Kafka retention and the fresh stable baseline are printed. Leave the monitor running. |
+| 3 · Spark | `scripts\live.cmd mode-a-viva-02 spark` | `BLR_START` reports `local[*]`, then CMD 2 reports the same Kafka and Spark offset, lag 0. |
+| 6 · Streamlit | `scripts\live.cmd mode-a-viva-02 dashboard` | The loopback dashboard opens. Wait for an actual aggregate update to present it. |
+| 5 · NiFi and HAProxy | `scripts\live.cmd mode-a-viva-02 nifi` | The new authorization is installed. Wait for admin mTLS, review the canvas, then type `ACTIVATE mode-a-viva-02` in this CMD only. Wait for T0. |
+| 4 · Manual input only | `scripts\live.cmd mode-a-viva-02 manual` | CMD 5 prints `MANUAL NOW`. The command submits the single approved `en, ar` marker. |
 
-| Order | CMD | Command or action | Expected signal |
-|---|---|---|---|
-| 1 | 1 · Kafka | `python3 kafka/scripts/local_kafka.py validate && python3 kafka/scripts/local_kafka.py start` | Foreground broker startup. |
-| 2 | 2 · Control | `python3 kafka/scripts/local_kafka.py wait-ready`, then `"$KAFKA_HOME/bin/kafka-get-offsets.sh" --bootstrap-server localhost:9092 --topic bluesky-languages --time -1` | Topic metadata succeeds. Save the partition-0 starting end. Check topic configuration and start monitoring. |
-| 3 | 3 · Spark | `"$SPARK_HOME/bin/spark-submit" --master 'local[*]' --driver-memory 1024m --jars "$jars" --conf spark.ui.enabled=false spark/src/main.py --profile live --runtime-root "$LIVE_SPARK_ROOT" --dashboard-metrics` | `BLR_START`, then fresh `BLR_PROGRESS` at the correct starting offset. |
-| 4 | 6 · Dashboard | `bash dashboard/run.sh --output "$LIVE_SPARK_ROOT/output/live" --mode complete --source live-a` (use `live-b` for Mode B) | [127.0.0.1:8501](http://127.0.0.1:8501/) and the same Spark window output as CMD 3. |
-| 5 | 5 · Selected adapter | **A:** [prepare the guarded NiFi group, then run the bounded relay](LIVE_ACCEPTANCE.md#commands-and-terminal-order). **B:** `BLR_GENUINE_SOURCE_APPROVED=1 BLR_HMAC_KEY_FILE="$BLR_HMAC_KEY_FILE" "$BLR_PY" producer/src/producer.py live --endpoint 'wss://jetstream2.us-east.bsky.network/subscribe?wantedCollections=app.bsky.feed.post'` | A: loopback relay, then confirmed source receipt with the approved timebox. B: `BLR_PILOT_TLS` and `BLR_PILOT`. |
-| 6 | 4 · Manual | `"$BLR_PY" producer/src/manual_input.py 'en, ar'` | Ready message and UTC. Match its Kafka offset to a Spark batch and show the corresponding window. |
+While CMD 5 is waiting, use `scripts\live.cmd mode-a-viva-02 chrome` from CMD 4. Select the existing BLR administrator certificate in the isolated Chrome window. Open the canvas and Counters tabs. Fit the canvas to introduce the stages, then zoom into validation, Kafka ACKs and the Funnel. Hold and the I03 capture and replay lanes are separate.
 
-For the approved A relay, the bounded foreground command is:
+## Stop and reconcile
 
-```bash
-LD_LIBRARY_PATH="${G01_LIB:-}" timeout --signal=KILL \
-  "$G01_TOTAL_SECONDS" "$HAPROXY_BIN" -db -f "$G01_HOME/haproxy.cfg"
-```
+1. CMD 5 stops automatically after the observed 600 seconds. For an earlier stop, press **Ctrl+C in CMD 5** and wait for closure. If closure fails, preserve Hold and queues, keep Kafka and Spark running, and follow the [failure steps](LIVE_ACCEPTANCE.md#drain-compatible-restart-and-close).
+2. Once CMD 5 confirms closure, press Ctrl+C in CMD 2 and run `scripts\live.cmd mode-a-viva-02 audit`. It checks the stable partition-0 cut, ACK delta, exact C01 values and Spark end.
+3. In CMD 5 run `scripts\live.cmd mode-a-viva-02 nifi-stop`. Press Ctrl+C in CMD 6. Press Ctrl+C in CMD 3 and wait for `BLR_STOP`. Then run `scripts\live.cmd mode-a-viva-02 kafka-stop` in CMD 2.
+4. If the approved session includes Spark recovery, stop intake first. Keep Kafka running and rerun CMD 3 with the same session. Wait for fresh `BLR_PROGRESS` before restarting the CMD 2 monitor. Check the retained query ID, new run ID and matching offsets. Preserve the checkpoint and require separate authorization for any new genuine intake.
 
-**Explain the counts.** Adapter ACKs and the Kafka cut give the admitted delivery count. Spark progress gives the consumed end. Window counts use event time and one denominator contribution per accepted post. A multilingual post can contribute to several languages, so shares can sum above 100%.
-
-**Restart and stop.** Stop source and manual intake, drain, and compare a stable Kafka end with Spark. Stop the adapter and dashboard, keep Kafka running through Spark's `BLR_STOP`, and rerun the exact Spark command only for the approved same-checkpoint demonstration. Expect the same query ID and a new run ID. After the final `BLR_STOP`, run `python3 kafka/scripts/local_kafka.py stop`. If a gate fails, stop intake, retain Hold and checkpoint state, and use the [controlled recovery steps](LIVE_ACCEPTANCE.md#drain-compatible-restart-and-close). Keep services stopped until the failure is understood.
-
-**Historical results.** Phase 2 genuine recorded replay acknowledged **1,000 per adapter** with Kafka cuts `[0,1000)` and `[1000,2000)`, 25 matched language-window rows per cut and final lag zero. Phase 1 genuine Mode B acknowledged **24,151** on its bounded pilot. These results describe completed runs. Read new live results from the current cut and dashboard. [Evidence and acceptance matrix](FINAL_DELIVERY.md#official-test-evidence) · [Phase 1 and Phase 2 record](../progress/PROJECT_STATUS.md)
+**Historical results.** The interrupted Mode A cut `[24151,25032)` delivered 881 genuine records and ended at lag zero. T01 remains open. Phase 1 Mode B acknowledged 24,151. Phase 2 recorded replay acknowledged 1,000 per adapter with 25 matched language-window rows per cut. New live counts come from the current run. Percentages use accepted posts as the denominator. One multilingual post contributes to each of its normalized languages.

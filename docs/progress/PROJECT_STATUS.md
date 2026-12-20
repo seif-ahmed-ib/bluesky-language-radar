@@ -4,6 +4,8 @@
 
 Merged baseline `fb6cde82746daebdf9ee5ea5af3706bdb5211c96` includes PRs #16–#22. HAProxy is the selected technical design for genuine Mode A. Offline provisioning verified the local identity stores, exact pins, certificate validity, and rendered HAProxy syntax using an isolated address. Existing tests support the TLS and dashboard behavior. T01 and G01 live and academic acceptance remain open. The operator still needs to confirm the dedicated private runtime, live approvals and acceptance evidence. [Six-CMD plan](../team/LIVE_ACCEPTANCE.md) · [Submission matrix](../team/FINAL_DELIVERY.md)
 
+The dedicated stock NiFi 1.28.1 runtime completed a partial genuine Mode A cut at `7253c7a436a8576add28e6fccc4b92b7b4a95cdc` (PR #23 merge). NiFi counted 1,552 received, 671 filtered and 881 acknowledged. Kafka partition 0 advanced from 24151 to 25032, and Spark reached 25032 with lag zero. The first continuous interval from confirmed receipt was at most 20.498 seconds. The attempt was interrupted and consumed, and the manual marker did not run. The team leader reported academic clearance for the attempt. T01 remains open and any further live attempt requires separate authorization.
+
 ## Phase 6 — Delivery documentation
 
 The submission manifest, five-CMD handoff, owner presentation order and official-test evidence index are documented against merged Phase 5 baseline `a4aca0632752420c4eb3f7144328efe138e2962a`. The delivery checklist keeps T01/G01 direct genuine NiFi verification and academic acceptance open. Team rehearsal, final artifact review and Seif's submission sign-off remain pending. [Final delivery package](../team/FINAL_DELIVERY.md)

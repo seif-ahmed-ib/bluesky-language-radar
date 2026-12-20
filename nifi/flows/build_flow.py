@@ -79,6 +79,8 @@ def context_parameters(parameters):
 
 
 def build(api, name, parameters):
+    from canvas_layout import BENDS, FUNNEL, HOLD, POSITIONS, point, stage_labels
+
     root = api.call("/flow/process-groups/root")["processGroupFlow"]["id"]
     if any(group["component"]["name"] == name for group in api.call(f"/process-groups/{root}/process-groups")["processGroups"]):
         raise ValueError("A process group already has that name.")
@@ -88,6 +90,7 @@ def build(api, name, parameters):
                                                                      "parameterContext": {"id": context}}))["id"]
     parent = f"/process-groups/{group}"
     processors = {}
+    display_names = {"hold": HOLD, "terminal": FUNNEL}
     services = {}
     connections = {}
 
@@ -95,14 +98,15 @@ def build(api, name, parameters):
         return {"name": name, "type": full_type, "bundle": {"group": "org.apache.nifi", "artifact": bundle,
                                                             "version": VERSION}}
 
-    def proc(key, name, short, x, y, props=None, *, bundle="standard", namespace="standard", auto=(), schedule="0 sec"):
+    def proc(key, name, short, props=None, *, bundle="standard", namespace="standard", auto=(), schedule="0 sec"):
         if short == "UpdateAttribute":
             bundle, namespace = "update-attribute", "attributes"
         base = component(name, f"org.apache.nifi.processors.{namespace}.{short}", f"nifi-{bundle}-nar")
         config = {"properties": props or {}, "schedulingPeriod": schedule, "concurrentlySchedulableTaskCount": 1,
                   "autoTerminatedRelationships": auto, "penaltyDuration": "2 sec", "yieldDuration": "1 sec"}
-        result = api.call(parent + "/processors", entity({**base, "position": {"x": x, "y": y}, "config": config}))
+        result = api.call(parent + "/processors", entity({**base, "position": point(POSITIONS[name]), "config": config}))
         processors[key] = result["id"]
+        display_names[key] = name
         return result["id"]
 
     def service(key, name, full_type, bundle, properties):
@@ -119,16 +123,19 @@ def build(api, name, parameters):
         payload = {"source": connectable(src), "destination": connectable(destination),
                    "selectedRelationships": relationships, "backPressureObjectThreshold": limit,
                    "backPressureDataSizeThreshold": "8 MB", "flowFileExpiration": "0 sec", "zIndex": 0}
+        bends = BENDS.get((display_names[src], display_names[destination]))
+        if bends:
+            payload["bends"] = [point(bend) for bend in bends]
         connected = api.call(parent + "/connections", entity(payload))
         connections[f"{src}:{destination}"] = connected["id"]
 
-    def script(key, name, script_name, x, y, props, auto=()):
-        proc(key, name, "ExecuteGroovyScript", x, y,
+    def script(key, name, script_name, props, auto=()):
+        proc(key, name, "ExecuteGroovyScript",
              {"groovyx-script-file": "#{Script directory}/" + script_name, **props},
              bundle="groovyx", namespace="groovyx", auto=auto)
 
-    def counter(key, x, y):
-        proc(key, "Count " + key.replace("_", " "), "UpdateCounter", x, y,
+    def counter(key):
+        proc(key, "Count " + key.replace("_", " "), "UpdateCounter",
              {"counter-name": "BLR " + key, "delta": "1"})
 
     def eq(name, value):
@@ -146,31 +153,31 @@ def build(api, name, parameters):
                 {"websocket-uri": endpoint, "connection-timeout": "3 sec", "connection-attempt-timeout": "3",
                  "session-maintenance-interval": "2 sec", "max-text-message-size": "128 KB",
                  "max-binary-message-size": "128 KB"})
-        proc(key, key.title() + " WebSocket", "ConnectWebSocket", 0, 50 if key == "mock" else 245,
+        proc(key, key.title() + " WebSocket", "ConnectWebSocket",
              {"websocket-client-controller-service": services[key], "websocket-client-id": "blr-" + key},
              bundle="websocket-processors", namespace="websocket", auto=("connected", "success"))
     configure(api, f"/processors/{processors['genuine']}", state="DISABLED")
-    proc("live_lane", "Set synthetic live lane", "UpdateAttribute", 410, 50,
+    proc("live_lane", "Set synthetic live lane", "UpdateAttribute",
          {"blr.lane": "live", "blr.transport": "synthetic"})
-    proc("genuine_lane", "Set approved genuine lane", "UpdateAttribute", 410, 245,
+    proc("genuine_lane", "Set approved genuine lane", "UpdateAttribute",
          {"blr.lane": "live", "blr.transport": "genuine"})
-    proc("manual", "Read complete manual ready files", "GetFile", 0, 440,
+    proc("manual", "Read complete manual ready files", "GetFile",
          {"Input Directory": "#{Manual ready}", "Keep Source File": "true", "File Filter": r"[^.].*\.json",
           "Recurse Subdirectories": "false", "Batch Size": "1", "Polling Interval": "1 sec"}, schedule="1 sec")
-    proc("manual_lane", "Set manual adapter lane", "UpdateAttribute", 410, 440, {"blr.lane": "manual"})
-    proc("replay", "Read staged minimized replay", "GetFile", 0, 635,
+    proc("manual_lane", "Set manual adapter lane", "UpdateAttribute", {"blr.lane": "manual"})
+    proc("replay", "Read staged minimized replay", "GetFile",
          {"Input Directory": "#{Replay inbox}", "Keep Source File": "false", "File Filter": r"[^.].*\.jsonl",
           "Recurse Subdirectories": "false", "Batch Size": "1", "Polling Interval": "1 sec"}, schedule="1 sec")
-    script("split", "Verify manifest and number replay lines", "ingress.groovy", 410, 635,
+    script("split", "Verify manifest and number replay lines", "ingress.groovy",
            {"Task": "split_replay", "Manifest": "#{Replay manifest}", "AllowGenuineReplay": "#{Allow genuine replay}",
             "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"})
-    proc("pace", "Pace recorded lines", "ControlRate", 820, 635,
+    proc("pace", "Pace recorded lines", "ControlRate",
          {"Rate Control Criteria": "flowfile count", "Maximum Rate": "10", "Time Duration": "1 sec"})
-    script("prepare", "Validate bytes and prepare typed fields", "ingress.groovy", 820, 245,
+    script("prepare", "Validate bytes and prepare typed fields", "ingress.groovy",
            {"Task": "prepare", "Reference": "#{Fixed live fixture clock}", "ReadyDir": "#{Manual ready}",
             "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"})
-    counter("received", 1230, 245)
-    proc("extract", "Extract provider routing fields and language array", "EvaluateJsonPath", 1640, 245,
+    counter("received")
+    proc("extract", "Extract provider routing fields and language array", "EvaluateJsonPath",
          {"Destination": "flowfile-attribute", "Return Type": "json", "Path Not Found Behavior": "skip",
           "blr.kind": "$.kind", "blr.collection": "$.collection", "blr.operation": "$.operation", "blr.tags": "$.tags"})
     manual = eq("blr.lane", "manual")
@@ -180,7 +187,7 @@ def build(api, name, parameters):
     outside = combine("or", combine("and", negate(eq("blr.kind", "missing")), negate(commit)),
                       combine("and", commit, negate(eq("blr.collection", "missing")), negate(post)),
                       combine("and", commit, post, negate(eq("blr.operation", "missing")), negate(create)))
-    proc("disposition", "Filter non-post and non-create events", "RouteOnAttribute", 2050, 245,
+    proc("disposition", "Filter non-post and non-create events", "RouteOnAttribute",
          {"eligible": combine("and", eq("blr.types.ok", "true"), combine("or", manual, combine("and", commit, post, create))),
           "filtered": combine("and", negate(manual), negate(eq("blr.reason", "invalid_minimized_shape")), outside)})
     empty = "${blr.tags:equals('[]')}"
@@ -189,17 +196,17 @@ def build(api, name, parameters):
     # Only the literal publication and capture settings can authorize genuine publication.
     genuine_publish = combine("and", "${blr.publish.genuine:equals('true')}",
                               "${blr.capture.mode:equals('false')}")
-    proc("capture_switch", "Set capture trial controls", "UpdateAttribute", 2460, 245,
+    proc("capture_switch", "Set capture trial controls", "UpdateAttribute",
          {"blr.capture.mode": "#{Capture mode}", "blr.capture.genuine": "#{Allow genuine capture}",
           "blr.publish.genuine": "#{Allow genuine publication}"})
-    proc("language_filter", "Filter empty tags and select publish or capture", "RouteOnAttribute", 2870, 245,
+    proc("language_filter", "Filter empty tags and select publish or capture", "RouteOnAttribute",
          {"filtered": empty,
           "publish": combine("and", negate(empty), negate(capture), combine("or", negate(genuine), genuine_publish)),
           "capture.synthetic": combine("and", negate(empty), capture, eq("blr.transport", "synthetic")),
           "capture.genuine": combine("and", negate(empty), capture, genuine, eq("blr.capture.genuine", "true"))})
-    proc("normalize", "Lowercase tags and keep primary language codes", "UpdateAttribute", 3280, 245,
+    proc("normalize", "Lowercase tags and keep primary language codes", "UpdateAttribute",
          {"blr.primary.tags": "${blr.tags:replace('I','i'):toLower():replace('_','-'):replaceAll('-[a-z0-9-]+(?=\")','')}"})
-    script("finish", "Distinct tags, cap and private HMAC", "ingress.groovy", 3690, 245,
+    script("finish", "Distinct tags, cap and private HMAC", "ingress.groovy",
            {"Task": "finish", "KeyFile": "#{HMAC file}", "Profile": "#{Cache profile}",
             "SchemaVersion": "#{Schema version}", "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"})
     for role in ("server", "client"):
@@ -220,48 +227,50 @@ def build(api, name, parameters):
                      "org.apache.nifi.distributed.cache.client.DistributedMapCacheClientService", cache_bundle,
                      {"Server Hostname": "127.0.0.1", "Server Port": CACHE_PORT,
                       "SSL Context Service": services["cache_client_tls"], "Communications Timeout": "3 sec"})
-    proc("cache", "Detect duplicates by private scoped identity", "DetectDuplicate", 4100, 245,
+    proc("cache", "Detect duplicates by private scoped identity", "DetectDuplicate",
          {"Distributed Cache Service": client, "Cache Entry Identifier": "${blr.identity}",
           "FlowFile Description": "BLR event", "Age Off Duration": "#{Cache TTL seconds} sec",
           "Cache The Entry Identifier": "true"})
-    proc("topic", "Select C02 topic and strip private routing metadata", "UpdateAttribute", 4920, 245,
+    proc("topic", "Select C02 topic and strip private routing metadata", "UpdateAttribute",
          {"blr.normal.topic": "#{Normal topic}", "blr.replay.topic": "#{Replay topic}", "filename": "${uuid}.json",
           "Delete Attributes Expression": (r"blr\.(identity|digest|line|reference|tags|primary\.tags|kind|collection|"
                                            r"operation|transport|types\.ok|capture\..*|publish\.genuine)|websocket\..*|absolute\.path|path")})
-    counter("admitted", 5330, 245)
-    proc("publish", "Publish one C01 value with broker ACK", "PublishKafka_2_6", 5740, 245,
+    counter("admitted")
+    proc("publish", "Publish one C01 value with broker ACK", "PublishKafka_2_6",
          {"bootstrap.servers": "#{Kafka brokers}",
           "topic": "${blr.lane:equals('recorded'):ifElse(${blr.replay.topic},${blr.normal.topic})}",
           "acks": "all", "use-transactions": "false",
           "security.protocol": "PLAINTEXT", "enable.idempotence": "true", "retries": "3",
           "request.timeout.ms": "3000", "delivery.timeout.ms": "10000", "max.block.ms": "3 sec"},
          bundle="kafka-2-6", namespace="kafka.pubsub")
-    proc("retry", "Retry already admitted publication twice", "RetryFlowFile", 5740, 450,
+    proc("retry", "Retry already admitted publication twice", "RetryFlowFile",
          {"retry-attribute": "blr.publish.retries", "maximum-retries": "2", "penalize-retries": "true"})
     jackson = {"groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"}
-    script("minimize", "Keep only the I03 capture allowlist", "ingress.groovy", 2870, 50,
+    script("minimize", "Keep only the I03 capture allowlist", "ingress.groovy",
            {"Task": "minimize", "AllowGenuineCapture": "#{Allow genuine capture}", **jackson})
-    proc("merge_capture", "Close a bounded JSONL batch", "MergeContent", 3280, 50,
+    proc("merge_capture", "Close a bounded JSONL batch", "MergeContent",
          {"Merge Strategy": "Bin-Packing Algorithm", "Merge Format": "Binary Concatenation",
           "Correlation Attribute Name": "blr.capture.provenance", "Minimum Number of Entries": "2",
           "Maximum Number of Entries": "1000", "Maximum Group Size": "16 MB", "Max Bin Age": "3 sec"},
          auto=("original",))
-    script("seal_capture", "Seal capture and calculate digest", "ingress.groovy", 3690, 50,
+    script("seal_capture", "Seal capture and calculate digest", "ingress.groovy",
            {"Task": "seal", "CaptureEndpoint": "#{Synthetic socket}", "GenuineEndpoint": "#{Genuine socket}", **jackson})
     put = {"Directory": "#{Capture directory}", "Conflict Resolution Strategy": "fail",
            "Create Missing Directories": "false", "Permissions": "600"}
-    proc("archive", "Write closed I03 JSONL", "PutFile", 4100, 50, put)
-    script("manifest", "Release manifest after capture is written", "ingress.groovy", 4510, 50,
+    proc("archive", "Write closed I03 JSONL", "PutFile", put)
+    script("manifest", "Release manifest after capture is written", "ingress.groovy",
            {"Task": "manifest", **jackson})
-    proc("archive_manifest", "Write compatible I03 manifest", "PutFile", 4920, 50, put, auto=("success",))
-    for index, key in enumerate(("filtered", "invalid", "duplicate", "acknowledged", "publish_failed",
-                                 "pending_classification", "source_failure", "adapter_failure")):
-        counter(key, 1640 + index * 410, 830)
-    script("cleanup", "Release terminal manual claim", "ingress.groovy", 4100, 1030,
+    proc("archive_manifest", "Write compatible I03 manifest", "PutFile", put, auto=("success",))
+    for key in ("filtered", "invalid", "duplicate", "acknowledged", "publish_failed",
+                "pending_classification", "source_failure", "adapter_failure"):
+        counter(key)
+    script("cleanup", "Release terminal manual claim", "ingress.groovy",
            {"Task": "cleanup", "ReadyDir": "#{Manual ready}",
             "groovyx-additional-classpath": "#{Jackson directory}/jackson-*.jar"}, auto=("success",))
-    hold = api.call(parent + "/output-ports", entity({"name": "Hold for operator reconciliation", "position": {"x": 4920, "y": 1030}}))["id"]
-    terminal = api.call(parent + "/funnels", entity({"position": {"x": 3050, "y": 1000}}))["id"]
+    hold = api.call(parent + "/output-ports", entity({"name": HOLD, "position": point(POSITIONS[HOLD])}))["id"]
+    terminal = api.call(parent + "/funnels", entity({"position": point(POSITIONS[FUNNEL])}))["id"]
+    for label in stage_labels():
+        api.call(parent + "/labels", entity(label))
     special_endpoints = {"hold": (hold, "OUTPUT_PORT"), "terminal": (terminal, "FUNNEL")}
 
     for key, lane in (("mock", "live_lane"), ("genuine", "genuine_lane")):

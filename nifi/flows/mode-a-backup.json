@@ -17,8 +17,8 @@
         "name": "Count admitted",
         "comments": "",
         "position": {
-          "x": 5330.0,
-          "y": 245.0
+          "x": 1755,
+          "y": 1010
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -68,8 +68,8 @@
         "name": "Count invalid",
         "comments": "",
         "position": {
-          "x": 2050.0,
-          "y": 830.0
+          "x": 4095,
+          "y": 1550
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -119,8 +119,8 @@
         "name": "Extract provider routing fields and language array",
         "comments": "",
         "position": {
-          "x": 1640.0,
-          "y": 245.0
+          "x": 2340,
+          "y": 590
         },
         "type": "org.apache.nifi.processors.standard.EvaluateJsonPath",
         "bundle": {
@@ -219,8 +219,8 @@
         "name": "Write closed I03 JSONL",
         "comments": "",
         "position": {
-          "x": 4100.0,
-          "y": 50.0
+          "x": 2340,
+          "y": 120
         },
         "type": "org.apache.nifi.processors.standard.PutFile",
         "bundle": {
@@ -312,8 +312,8 @@
         "name": "Count received",
         "comments": "",
         "position": {
-          "x": 1230.0,
-          "y": 245.0
+          "x": 1755,
+          "y": 590
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -363,8 +363,8 @@
         "name": "Write compatible I03 manifest",
         "comments": "",
         "position": {
-          "x": 4920.0,
-          "y": 50.0
+          "x": 1170,
+          "y": 120
         },
         "type": "org.apache.nifi.processors.standard.PutFile",
         "bundle": {
@@ -458,8 +458,8 @@
         "name": "Set manual adapter lane",
         "comments": "",
         "position": {
-          "x": 410.0,
-          "y": 440.0
+          "x": 585,
+          "y": 782
         },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
@@ -530,8 +530,8 @@
         "name": "Genuine WebSocket",
         "comments": "",
         "position": {
-          "x": 0.0,
-          "y": 245.0
+          "x": 0,
+          "y": 398
         },
         "type": "org.apache.nifi.processors.websocket.ConnectWebSocket",
         "bundle": {
@@ -584,8 +584,8 @@
         "name": "Publish one C01 value with broker ACK",
         "comments": "",
         "position": {
-          "x": 5740.0,
-          "y": 245.0
+          "x": 1755,
+          "y": 1280
         },
         "type": "org.apache.nifi.processors.kafka.pubsub.PublishKafka_2_6",
         "bundle": {
@@ -857,8 +857,8 @@
         "name": "Close a bounded JSONL batch",
         "comments": "",
         "position": {
-          "x": 3280.0,
-          "y": 50.0
+          "x": 3510,
+          "y": 120
         },
         "type": "org.apache.nifi.processors.standard.MergeContent",
         "bundle": {
@@ -1043,8 +1043,8 @@
         "name": "Pace recorded lines",
         "comments": "",
         "position": {
-          "x": 820.0,
-          "y": 635.0
+          "x": 1170,
+          "y": 1120
         },
         "type": "org.apache.nifi.processors.standard.ControlRate",
         "bundle": {
@@ -1129,8 +1129,8 @@
         "name": "Count filtered",
         "comments": "",
         "position": {
-          "x": 1640.0,
-          "y": 830.0
+          "x": 3510,
+          "y": 1550
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -1180,8 +1180,8 @@
         "name": "Count publish failed",
         "comments": "",
         "position": {
-          "x": 3280.0,
-          "y": 830.0
+          "x": 585,
+          "y": 1620
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -1231,8 +1231,8 @@
         "name": "Release terminal manual claim",
         "comments": "",
         "position": {
-          "x": 4100.0,
-          "y": 1030.0
+          "x": 2574,
+          "y": 1900
         },
         "type": "org.apache.nifi.processors.groovyx.ExecuteGroovyScript",
         "bundle": {
@@ -1318,8 +1318,8 @@
         "name": "Release manifest after capture is written",
         "comments": "",
         "position": {
-          "x": 4510.0,
-          "y": 50.0
+          "x": 1755,
+          "y": 120
         },
         "type": "org.apache.nifi.processors.groovyx.ExecuteGroovyScript",
         "bundle": {
@@ -1396,8 +1396,8 @@
         "name": "Retry already admitted publication twice",
         "comments": "",
         "position": {
-          "x": 5740.0,
-          "y": 450.0
+          "x": 2340,
+          "y": 1280
         },
         "type": "org.apache.nifi.processors.standard.RetryFlowFile",
         "bundle": {
@@ -1468,8 +1468,8 @@
         "name": "Select C02 topic and strip private routing metadata",
         "comments": "",
         "position": {
-          "x": 4920.0,
-          "y": 245.0
+          "x": 2340,
+          "y": 1010
         },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
@@ -1554,8 +1554,8 @@
         "name": "Read complete manual ready files",
         "comments": "",
         "position": {
-          "x": 0.0,
-          "y": 440.0
+          "x": 0,
+          "y": 782
         },
         "type": "org.apache.nifi.processors.standard.GetFile",
         "bundle": {
@@ -1675,8 +1675,8 @@
         "name": "Set capture trial controls",
         "comments": "",
         "position": {
-          "x": 2460.0,
-          "y": 245.0
+          "x": 3510,
+          "y": 590
         },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
@@ -1761,8 +1761,8 @@
         "name": "Seal capture and calculate digest",
         "comments": "",
         "position": {
-          "x": 3690.0,
-          "y": 50.0
+          "x": 2925,
+          "y": 120
         },
         "type": "org.apache.nifi.processors.groovyx.ExecuteGroovyScript",
         "bundle": {
@@ -1853,8 +1853,8 @@
         "name": "Count duplicate",
         "comments": "",
         "position": {
-          "x": 2460.0,
-          "y": 830.0
+          "x": 2925,
+          "y": 1550
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -1904,8 +1904,8 @@
         "name": "Set approved genuine lane",
         "comments": "",
         "position": {
-          "x": 410.0,
-          "y": 245.0
+          "x": 585,
+          "y": 398
         },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
@@ -1983,8 +1983,8 @@
         "name": "Distinct tags, cap and private HMAC",
         "comments": "",
         "position": {
-          "x": 3690.0,
-          "y": 245.0
+          "x": 3510,
+          "y": 1010
         },
         "type": "org.apache.nifi.processors.groovyx.ExecuteGroovyScript",
         "bundle": {
@@ -2082,8 +2082,8 @@
         "name": "Lowercase tags and keep primary language codes",
         "comments": "",
         "position": {
-          "x": 3280.0,
-          "y": 245.0
+          "x": 4095,
+          "y": 1010
         },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
@@ -2154,8 +2154,8 @@
         "name": "Count source failure",
         "comments": "",
         "position": {
-          "x": 4100.0,
-          "y": 830.0
+          "x": 0,
+          "y": 1620
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -2205,8 +2205,8 @@
         "name": "Detect duplicates by private scoped identity",
         "comments": "",
         "position": {
-          "x": 4100.0,
-          "y": 245.0
+          "x": 2925,
+          "y": 1010
         },
         "type": "org.apache.nifi.processors.standard.DetectDuplicate",
         "bundle": {
@@ -2277,8 +2277,8 @@
         "name": "Keep only the I03 capture allowlist",
         "comments": "",
         "position": {
-          "x": 2870.0,
-          "y": 50.0
+          "x": 4095,
+          "y": 120
         },
         "type": "org.apache.nifi.processors.groovyx.ExecuteGroovyScript",
         "bundle": {
@@ -2362,8 +2362,8 @@
         "name": "Set synthetic live lane",
         "comments": "",
         "position": {
-          "x": 410.0,
-          "y": 50.0
+          "x": 585,
+          "y": 590
         },
         "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
         "bundle": {
@@ -2441,8 +2441,8 @@
         "name": "Filter non-post and non-create events",
         "comments": "",
         "position": {
-          "x": 2050.0,
-          "y": 245.0
+          "x": 2925,
+          "y": 590
         },
         "type": "org.apache.nifi.processors.standard.RouteOnAttribute",
         "bundle": {
@@ -2499,8 +2499,8 @@
         "name": "Count adapter failure",
         "comments": "",
         "position": {
-          "x": 4510.0,
-          "y": 830.0
+          "x": 4095,
+          "y": 2180
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -2550,8 +2550,8 @@
         "name": "Mock WebSocket",
         "comments": "",
         "position": {
-          "x": 0.0,
-          "y": 50.0
+          "x": 0,
+          "y": 590
         },
         "type": "org.apache.nifi.processors.websocket.ConnectWebSocket",
         "bundle": {
@@ -2604,8 +2604,8 @@
         "name": "Validate bytes and prepare typed fields",
         "comments": "",
         "position": {
-          "x": 820.0,
-          "y": 245.0
+          "x": 1170,
+          "y": 590
         },
         "type": "org.apache.nifi.processors.groovyx.ExecuteGroovyScript",
         "bundle": {
@@ -2696,8 +2696,8 @@
         "name": "Count pending classification",
         "comments": "",
         "position": {
-          "x": 3690.0,
-          "y": 830.0
+          "x": 4095,
+          "y": 1900
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -2747,8 +2747,8 @@
         "name": "Filter empty tags and select publish or capture",
         "comments": "",
         "position": {
-          "x": 2870.0,
-          "y": 245.0
+          "x": 4095,
+          "y": 590
         },
         "type": "org.apache.nifi.processors.standard.RouteOnAttribute",
         "bundle": {
@@ -2819,8 +2819,8 @@
         "name": "Read staged minimized replay",
         "comments": "",
         "position": {
-          "x": 0.0,
-          "y": 635.0
+          "x": 0,
+          "y": 1120
         },
         "type": "org.apache.nifi.processors.standard.GetFile",
         "bundle": {
@@ -2940,8 +2940,8 @@
         "name": "Count acknowledged",
         "comments": "",
         "position": {
-          "x": 2870.0,
-          "y": 830.0
+          "x": 1755,
+          "y": 1550
         },
         "type": "org.apache.nifi.processors.standard.UpdateCounter",
         "bundle": {
@@ -2991,8 +2991,8 @@
         "name": "Verify manifest and number replay lines",
         "comments": "",
         "position": {
-          "x": 410.0,
-          "y": 635.0
+          "x": 585,
+          "y": 1120
         },
         "type": "org.apache.nifi.processors.groovyx.ExecuteGroovyScript",
         "bundle": {
@@ -3085,8 +3085,8 @@
         "instanceIdentifier": "750b4931-01a2-1000-ae4d-0cc2f568cd2f",
         "name": "Hold for operator reconciliation",
         "position": {
-          "x": 4920.0,
-          "y": 1030.0
+          "x": 2340,
+          "y": 2380
         },
         "type": "OUTPUT_PORT",
         "concurrentlySchedulableTaskCount": 1,
@@ -3159,7 +3159,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 234,
+            "y": 2320
+          },
+          {
+            "x": 2314,
+            "y": 2320
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3192,7 +3201,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3984,
+            "y": 2095
+          },
+          {
+            "x": 3757,
+            "y": 2095
+          },
+          {
+            "x": 3757,
+            "y": 2320
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3294,7 +3316,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 4726,
+            "y": 675
+          },
+          {
+            "x": 4726,
+            "y": 1975
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3327,7 +3358,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 780,
+            "y": 2280
+          },
+          {
+            "x": 2386,
+            "y": 2280
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3395,7 +3435,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 4322,
+            "y": 315
+          },
+          {
+            "x": 4784,
+            "y": 315
+          },
+          {
+            "x": 4784,
+            "y": 2210
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3463,7 +3516,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 1398,
+            "y": 855
+          },
+          {
+            "x": 1398,
+            "y": 830
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3497,7 +3559,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 4050,
+            "y": 855
+          },
+          {
+            "x": 4030,
+            "y": 1510
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3531,7 +3602,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 2568,
+            "y": 381
+          },
+          {
+            "x": 4862,
+            "y": 381
+          },
+          {
+            "x": 4862,
+            "y": 2240
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3565,7 +3649,12 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3055,
+            "y": 1760
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3804,7 +3893,12 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 2268,
+            "y": 1425
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3872,7 +3966,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3653,
+            "y": 1790
+          },
+          {
+            "x": 3003,
+            "y": 1790
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3906,7 +4009,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3738,
+            "y": 337
+          },
+          {
+            "x": 4810,
+            "y": 337
+          },
+          {
+            "x": 4810,
+            "y": 2220
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3941,7 +4057,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 2568,
+            "y": 837
+          },
+          {
+            "x": 4674,
+            "y": 837
+          },
+          {
+            "x": 4674,
+            "y": 1880
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -3974,7 +4103,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3822,
+            "y": 2370
+          },
+          {
+            "x": 2639,
+            "y": 2370
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4110,7 +4248,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 1970,
+            "y": 1760
+          },
+          {
+            "x": 2528,
+            "y": 1760
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4213,7 +4360,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 4290,
+            "y": 1830
+          },
+          {
+            "x": 3016,
+            "y": 1830
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4247,7 +4403,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 1982,
+            "y": 403
+          },
+          {
+            "x": 4888,
+            "y": 403
+          },
+          {
+            "x": 4888,
+            "y": 2250
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4281,7 +4450,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3152,
+            "y": 359
+          },
+          {
+            "x": 4836,
+            "y": 359
+          },
+          {
+            "x": 4836,
+            "y": 2230
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4349,7 +4531,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 1391,
+            "y": 1460
+          },
+          {
+            "x": 1417,
+            "y": 2145
+          },
+          {
+            "x": 3965,
+            "y": 2145
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4383,7 +4578,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3286,
+            "y": 792
+          },
+          {
+            "x": 4004,
+            "y": 792
+          },
+          {
+            "x": 4004,
+            "y": 1595
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4485,7 +4693,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3679,
+            "y": 1260
+          },
+          {
+            "x": 4017,
+            "y": 1490
+          },
+          {
+            "x": 4017,
+            "y": 2200
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4519,7 +4740,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3172,
+            "y": 1380
+          },
+          {
+            "x": 4634,
+            "y": 1380
+          },
+          {
+            "x": 4634,
+            "y": 1940
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4587,7 +4821,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 1398,
+            "y": 425
+          },
+          {
+            "x": 4914,
+            "y": 425
+          },
+          {
+            "x": 4914,
+            "y": 2260
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4621,7 +4868,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 3308,
+            "y": 760
+          },
+          {
+            "x": 4628,
+            "y": 760
+          },
+          {
+            "x": 4628,
+            "y": 1605
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4655,7 +4915,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 2795,
+            "y": 2080
+          },
+          {
+            "x": 3874,
+            "y": 2210
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4689,7 +4958,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": -52,
+            "y": 655
+          },
+          {
+            "x": -52,
+            "y": 1720
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4723,7 +5001,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 1677,
+            "y": 740
+          },
+          {
+            "x": 1677,
+            "y": 2170
+          },
+          {
+            "x": 3926,
+            "y": 2170
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4826,7 +5117,20 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 2483,
+            "y": 1480
+          },
+          {
+            "x": 1066,
+            "y": 1480
+          },
+          {
+            "x": 1066,
+            "y": 1685
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4860,7 +5164,12 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 2268,
+            "y": 1300
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -4996,7 +5305,24 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": 806,
+            "y": 1330
+          },
+          {
+            "x": 1118,
+            "y": 1330
+          },
+          {
+            "x": 1118,
+            "y": 2120
+          },
+          {
+            "x": 3991,
+            "y": 2120
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -5030,7 +5356,16 @@
         "backPressureDataSizeThreshold": "8 MB",
         "flowFileExpiration": "0 sec",
         "prioritizers": [],
-        "bends": [],
+        "bends": [
+          {
+            "x": -101,
+            "y": 466
+          },
+          {
+            "x": -101,
+            "y": 1686
+          }
+        ],
         "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
         "loadBalanceCompression": "DO_NOT_COMPRESS",
         "componentType": "CONNECTION",
@@ -5105,14 +5440,141 @@
         "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
       }
     ],
-    "labels": [],
+    "labels": [
+      {
+        "identifier": "72ecdcf4-2aad-523c-8be8-30cb338f9a5f",
+        "instanceIdentifier": "27efbe20-cb91-51c3-a26e-8fa11f3a45ad",
+        "position": {
+          "x": 0,
+          "y": 315
+        },
+        "label": "01  Live and manual ingress",
+        "zIndex": 0,
+        "width": 630,
+        "height": 52,
+        "style": {
+          "background-color": "#e5eef7",
+          "font-size": "26px"
+        },
+        "componentType": "LABEL",
+        "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
+      },
+      {
+        "identifier": "468ef4a4-3f9a-5248-aa6f-ff4ee9a6667c",
+        "instanceIdentifier": "e68477aa-c16a-576e-b55e-ba81d98aa6c7",
+        "position": {
+          "x": 1170,
+          "y": 480
+        },
+        "label": "02  Validate and filter",
+        "zIndex": 0,
+        "width": 890,
+        "height": 52,
+        "style": {
+          "background-color": "#e5eef7",
+          "font-size": "26px"
+        },
+        "componentType": "LABEL",
+        "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
+      },
+      {
+        "identifier": "ffd28845-632e-54cd-b483-558439543efa",
+        "instanceIdentifier": "637f6126-a7fd-5c21-b491-1d1864d4c110",
+        "position": {
+          "x": 1755,
+          "y": 885
+        },
+        "label": "03  Normalize, deduplicate and publish",
+        "zIndex": 0,
+        "width": 1130,
+        "height": 52,
+        "style": {
+          "background-color": "#e5eef7",
+          "font-size": "26px"
+        },
+        "componentType": "LABEL",
+        "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
+      },
+      {
+        "identifier": "1821bebf-c084-5527-b022-ed70eebe8297",
+        "instanceIdentifier": "e96ca808-c55e-5316-96e7-5767cc09ce73",
+        "position": {
+          "x": 1755,
+          "y": 1488
+        },
+        "label": "04  Terminal counters and manual cleanup",
+        "zIndex": 0,
+        "width": 1050,
+        "height": 52,
+        "style": {
+          "background-color": "#e8f1eb",
+          "font-size": "26px"
+        },
+        "componentType": "LABEL",
+        "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
+      },
+      {
+        "identifier": "2f9d80b8-c495-5c31-9a82-cafdcf65db03",
+        "instanceIdentifier": "20ccccc5-ad3f-5532-89d8-ef607ef7cd70",
+        "position": {
+          "x": 0,
+          "y": 1020
+        },
+        "label": "Recorded replay intake",
+        "zIndex": 0,
+        "width": 660,
+        "height": 52,
+        "style": {
+          "background-color": "#eeeaf5",
+          "font-size": "26px"
+        },
+        "componentType": "LABEL",
+        "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
+      },
+      {
+        "identifier": "e2d85f5e-e926-5b59-984a-ba81f55cbbd9",
+        "instanceIdentifier": "884fbe09-e418-57de-aafa-3392a4392b94",
+        "position": {
+          "x": 1170,
+          "y": 20
+        },
+        "label": "Optional I03 capture (separate from publish)",
+        "zIndex": 0,
+        "width": 1190,
+        "height": 52,
+        "style": {
+          "background-color": "#eeeaf5",
+          "font-size": "26px"
+        },
+        "componentType": "LABEL",
+        "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
+      },
+      {
+        "identifier": "37187380-8efb-5de2-9667-afe10ad484ef",
+        "instanceIdentifier": "3fb8b29a-56ad-51a7-9cdb-9b24ae62ff22",
+        "position": {
+          "x": 0,
+          "y": 1490
+        },
+        "label": "Failures and operator Hold",
+        "zIndex": 0,
+        "width": 680,
+        "height": 52,
+        "style": {
+          "background-color": "#f4ebe3",
+          "font-size": "26px"
+        },
+        "componentType": "LABEL",
+        "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
+      }
+    ],
     "funnels": [
       {
         "identifier": "a83a83b7-ab17-3c33-b09f-9f95632a5145",
         "instanceIdentifier": "836209a2-01a2-1000-916c-182dc2ef35e7",
         "position": {
-          "x": 3050.0,
-          "y": 1000.0
+          "x": 2795,
+          "y": 1800
         },
         "componentType": "FUNNEL",
         "groupIdentifier": "1f979aeb-7ac2-37f5-af22-7ce4c7d70bb8"
