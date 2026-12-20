@@ -1,5 +1,12 @@
 # Project status
 
+
+## December 20 genuine Mode A closeout
+
+The genuine run tested merge `dc9f5cb067211ab7c7860376516644794ec1ab66`. After 600.017 seconds on the monotonic clock and final health checks, Kafka and Spark reconciled `[25032,40619)` with 15,587 valid C01 records and zero lag. One en/ar marker at offset 28,299 was consumed in Spark batch 28. The independent oracle matched 333 rows across 11 windows and 53 languages. The original audit reported 31,174 ACKs because it summed the processor and global NiFi scopes. Processor-scope accounting reconciled 15,587. The 624.479-second UTC receipt-to-closure bracket differs from the monotonic duration and remains unexplained. The run shut down safely. Technical T01 review passed. Formal academic approval remains pending.
+
+The following phase entries preserve historical status at each milestone.
+
 ## Final closure review
 
 Merged baseline `fb6cde82746daebdf9ee5ea5af3706bdb5211c96` includes PRs #16–#22. HAProxy is the selected technical design for genuine Mode A. Offline provisioning verified the local identity stores, exact pins, certificate validity, and rendered HAProxy syntax using an isolated address. Existing tests support the TLS and dashboard behavior. T01 and G01 live and academic acceptance remain open. The operator still needs to confirm the dedicated private runtime, live approvals and acceptance evidence. [Six-CMD plan](../team/LIVE_ACCEPTANCE.md) · [Submission matrix](../team/FINAL_DELIVERY.md)

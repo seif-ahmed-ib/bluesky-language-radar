@@ -1,6 +1,6 @@
 # Project 2 final delivery and handover
 
-**Reviewed baseline** `fb6cde82746daebdf9ee5ea5af3706bdb5211c96` (merge of PR #22). The selected G01 design has isolated relay evidence and offline preflight checks. The [six-CMD viva](LIVE_ACCEPTANCE.md) keeps genuine Mode A and Mode B operator activation gated. T01/G01 live and academic acceptance are open.
+**Reviewed baseline** `fb6cde82746daebdf9ee5ea5af3706bdb5211c96` (merge of PR #22). The selected G01 design has isolated relay evidence and offline preflight checks. The [six-CMD viva](LIVE_ACCEPTANCE.md) keeps genuine Mode A and Mode B operator activation gated. Technical T01 evidence is complete for the December 20 genuine Mode A run. Formal academic approval remains pending.
 
 ## Submission manifest
 
@@ -9,7 +9,7 @@
 | DLV01 · NiFi | [Sanitized flow export](../../nifi/flows/mode-a-backup.json), [NiFi setup](../../nifi/documentation/README.md), private canvas and controller-service evidence | Use the export from the submission SHA. Label visuals with their actual tested SHA and identify the older independent verification separately. Review approved visuals for sensitive properties, identities and private paths. |
 | DLV02 · Kafka | [Topic command below](#kafka-topic-and-spark-command), [Kafka operator guide](../environment/KAFKA_LOCAL.md) | Include the command, effective topic and partition, and exact acknowledged offset range. |
 | DLV03 · Spark | [Spark application](../../spark/src/main.py), [exact launch below](#kafka-topic-and-spark-command), [Spark setup](../../spark/README.md), sanitized console proof | Attach one approved screenshot or recording that shows the window, output and checkpoint boundary. Confirm any requested checkpoint contents before exporting files. |
-| DLV04 · Tests and presentation | [T01–T06 evidence](#official-test-evidence), [presentation handoff](#presentation-handoff) | Include the actual scope and SHA for each result, and label T01 as open. Review presentation and evidence with the four owners. |
+| DLV04 · Tests and presentation | [T01–T06 evidence](#official-test-evidence), [presentation handoff](#presentation-handoff) | Include the actual scope and SHA for each result, and keep technical evidence distinct from formal academic approval. Review presentation and evidence with the four owners. |
 | DLV05 · Cover sheet | Official Selected Topics cover sheet, retained privately | Seif checks the assigned scenario, Team ID and four member entries against the course records, then includes the verified sheet in the private submission. |
 | Dashboard | [Local launcher and dependencies](../../dashboard/README.md), existing compact and desktop synthetic visuals | Include it as the optional sixth window. Label the fixture and scope, and show that the five-CMD pipeline works independently. |
 
@@ -58,7 +58,7 @@ Use the `--packages` form in the submission command record. The tested five-CMD 
 
 | Test | Evidence to include | Status and scope |
 |---|---|---|
-| T01 · Source | Sanitized ten-minute Python source observation, G01 relay verification and partial genuine Mode A cut | **Open.** The Python receive-only observation counted 47,585 frames and 26,016 eligible creates. The interrupted Mode A run acknowledged 881 genuine records at Kafka `[24151,25032)`, with final Spark lag zero. It did not complete the ten-minute observation or manual marker. |
+| T01 · Source | December 20 genuine Mode A on `dc9f5cb067211ab7c7860376516644794ec1ab66` | **Technical pass.** 600.017 monotonic seconds, Kafka `[25032,40619)`, 15,587 reconciled ACKs, final Spark lag zero. The initial automated audit double-counted NiFi counter scopes. The raw failure and independent reconciliation remain separate evidence. |
 | T02 · Filter | Phase 5 verdicts and earlier NiFi/Funnel checks | **Synthetic pass.** A repeat identity and two ineligible cases are accounted for. Normalized language tags, manual rejection and exact accepted values are demonstrated. |
 | T03 · Publish | Phase 2 NiFi acknowledgement cut `[0,1000)` and Phase 5 synthetic cuts | **Pass for the exercised paths.** The genuine cut used approved recorded replay. |
 | T04 · Fallback | Phase 2 matched 1,000 genuine recorded items and 25 Spark rows independently for each adapter | **Genuine recorded pass.** Academic acceptance of the minimized format stays open. |
@@ -82,6 +82,6 @@ Close with problems actually solved. Explain the Funnel's cleanup separation, cr
 
 - [x] Preserve the tested software stack, contracts and Phase 1–6 evidence. Closure checks cover the relay bundle and operator documentation.
 - [x] Prepare the six-CMD operator sequence, existing synthetic rehearsal, fallback evidence mapping and dashboard handoff.
-- [ ] TA and Seif resolve T01/G01 live and academic acceptance. Before any direct genuine run, obtain separate approval for that specific operation and retain the authorized aggregate-only evidence.
+- [ ] TA and Seif confirm formal academic acceptance of the technically verified T01 run and the G01 deployment. Before any direct genuine run, obtain separate approval for that specific operation and retain the authorized aggregate-only evidence.
 - [ ] Seif confirms the course rulings still open in D02, D08, D11 and D13, including Java 11 for NiFi, the minimized fallback, final CMD roles, checkpoint contents, evidence format, delivery channel and deadline.
 - [ ] Each owner verifies their submission artifact and completes a team rehearsal and individual teach-back. Seif signs off the final evidence set, presentation and private cover sheet before sending it.
