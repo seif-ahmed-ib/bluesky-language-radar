@@ -224,15 +224,20 @@ def observe(api, controller, run, group, check_stop):
         print("PASS intake and relay stopped, queues drained, publication false. Reconcile in CMD 2.", flush=True)
 
 
-def activate(run, m):
+def activate(run, m, confirm=None):
     arm = load_helper(run.config["admin_dir"] / "final-mode-a-arm.py")
     controller = load_helper(run.config["admin_dir"] / "final-mode-a-operator.py")
     controller.RELAY = run.config["relay_home"]
-    run.require_approval()
+    if confirm is None:
+        run.require_approval()
+    print("Checking the loaded cache firewall. Windows may prompt for your WSL sudo password.", flush=True)
     firewall = subprocess.check_output(["sudo", "nft", "-j", "list", "ruleset"], text=True, timeout=90)
     m.verify_rules(m.json.loads(firewall))
-    if input(f"Type ACTIVATE {run.id} from CMD 5 to spend this single authorization: ") != f"ACTIVATE {run.id}":
+    if confirm is not None:
+        confirm(run)
+    elif input(f"Type ACTIVATE {run.id} from CMD 5 to spend this single authorization: ") != f"ACTIVATE {run.id}":
         raise ValueError("Activation was not confirmed")
+    run.require_approval()
     with stop_signals() as check_stop:
         arm.START = run.baseline()
 
