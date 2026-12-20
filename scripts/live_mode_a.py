@@ -233,11 +233,10 @@ def activate(run, m, confirm=None):
     print("Checking the loaded cache firewall. Windows may prompt for your WSL sudo password.", flush=True)
     firewall = subprocess.check_output(["sudo", "nft", "-j", "list", "ruleset"], text=True, timeout=90)
     m.verify_rules(m.json.loads(firewall))
-    if confirm is not None:
-        confirm(run)
-    elif input(f"Type ACTIVATE {run.id} from CMD 5 to spend this single authorization: ") != f"ACTIVATE {run.id}":
-        raise ValueError("Activation was not confirmed")
-    run.require_approval()
+    if confirm is None:
+        if input(f"Type ACTIVATE {run.id} from CMD 5 to spend this single authorization: ") != f"ACTIVATE {run.id}":
+            raise ValueError("Activation was not confirmed")
+        run.require_approval()
     with stop_signals() as check_stop:
         arm.START = run.baseline()
 
@@ -256,6 +255,11 @@ def activate(run, m, confirm=None):
         records = sorted(m.PRIVATE.glob("arming-result-*.json"))
         evidence = m.json.loads(m.private(records[-1]).read_text())
         m.require(evidence["startingOffset"] == arm.START, "Arming was not recorded against the fresh baseline")
+        check_stop()
+    # Keep normal interrupt behavior while the operator waits at the prompt.
+    if confirm is not None:
+        confirm(run)
+    with stop_signals() as check_stop:
         check_stop()
         run.require_approval()
         with run.observation_lock(), m.tls_context(m.PRIVATE / "admin-tls") as tls:

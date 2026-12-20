@@ -24,6 +24,8 @@ NIFI_PORTS = {"14559", "18444", "18445"}
 ROLES = ("kafka", "monitor", "spark", "dashboard", "nifi")
 COMMANDS = ("prepare", *ROLES, "manual", "chrome", "audit", "stop")
 GATES = {"Capture mode", "Allow genuine capture", "Allow genuine replay", "Allow genuine publication"}
+CACHE_SERVICES = {"Cache server restricted TLS", "Cache client restricted TLS",
+                  "Loopback-guarded in-memory cache server", "Mutually authenticated loopback cache client"}
 
 
 def selected():
@@ -56,21 +58,72 @@ def windows_forwarding():
             require(not PORTS.intersection((parts[1], parts[3])), "Unexpected Windows forwarding for a BLR port")
 
 
+def restore_initial_nifi_state(run):
+    """Restore the dedicated initial run states while NiFi is stopped."""
+    home = run.config["nifi_home"]
+    require("nifi.flowcontroller.autoResumeState=false" in (home / "conf/nifi.properties").read_text().splitlines(),
+            "NiFi auto-resume must remain disabled")
+    require(not listening(NIFI_PORTS), "Stop NiFi, the cache and relay before restoring the cache state")
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            active = ((proc / "comm").read_text().strip() == "java"
+                      and (proc / "cwd").resolve(strict=True) == home)
+        except (FileNotFoundError, PermissionError, ProcessLookupError):
+            continue
+        require(not active, "A dedicated NiFi Java process is still running")
+    path = private(home / "conf/flow.json.gz")
+    original = path.read_bytes()
+    flow = json.loads(gzip.decompress(original))
+    group, = [g for g in flow["rootGroup"]["processGroups"] if any(p["name"] == "Genuine WebSocket" for p in g["processors"])]
+    source, = [p for p in group["processors"] if p["name"] == "Genuine WebSocket"]
+    jetty, = [s for s in group["controllerServices"] if s["name"] == "Genuine Jetty client"]
+    require(source["scheduledState"] == jetty["scheduledState"] == "DISABLED", "Genuine inlet must remain disabled")
+    inlets = {"Genuine WebSocket", "Mock WebSocket", "Read complete manual ready files", "Read staged minimized replay"}
+    require(all(p["scheduledState"] != "RUNNING" for p in group["processors"] if p["name"] in inlets),
+            "Unexpected persisted inlet state")
+    values = {p["name"]: p.get("value") for c in flow["parameterContexts"] for p in c["parameters"] if p["name"] in GATES}
+    require(values == dict.fromkeys(GATES, "false"), "Genuine gates must all be false")
+    services = group["controllerServices"]
+    cache = [item for item in services if item["name"] in CACHE_SERVICES]
+    require(len(cache) == len(CACHE_SERVICES) and {item["name"] for item in cache} == CACHE_SERVICES,
+            "Dedicated cache service inventory differs")
+    require(all(item["scheduledState"] == "DISABLED" for item in services if item["name"] not in CACHE_SERVICES),
+            "An unexpected non-cache service is enabled")
+    stale = [item for item in cache if item["scheduledState"] != "DISABLED"]
+    require(all(item["scheduledState"] == "ENABLED" for item in stale), "Unexpected persisted cache state")
+    processors = [p for p in group["processors"] if p["scheduledState"] in {"RUNNING", "STOPPED"}]
+    if not stale and not processors:
+        return
+    with tempfile.NamedTemporaryFile(dir=home / "private", prefix="flow-before-cache-reset-", suffix=".json.gz",
+                                     delete=False) as backup:
+        backup.write(original)
+        backup.flush()
+        os.fsync(backup.fileno())
+    for item in stale:
+        item["scheduledState"] = "DISABLED"
+    for processor in processors:
+        # Versioned flow uses ENABLED for an enabled processor with no run schedule.
+        processor["scheduledState"] = "ENABLED"
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".flow-cache-", delete=False) as out:
+        pending = Path(out.name)
+        try:
+            out.write(gzip.compress(json.dumps(flow).encode()))
+            out.flush()
+            os.fsync(out.fileno())
+            require(path.read_bytes() == original and not listening(NIFI_PORTS), "NiFi changed during cache restoration")
+            os.replace(pending, path)
+        finally:
+            pending.unlink(missing_ok=True)
+    print(f"PASS restored {len(stale)} cache services and {len(processors)} processors to their initial states")
+
+
 def offline(run):
     live.check_storage(run)
     windows_forwarding()
     home = run.config["nifi_home"]
     require((home / "lib/nifi-api-1.28.1.jar").is_file(), "Stock NiFi 1.28.1 is required")
-    require("nifi.flowcontroller.autoResumeState=false" in (home / "conf/nifi.properties").read_text().splitlines(),
-            "NiFi auto-resume must remain disabled")
-    with gzip.open(private(home / "conf/flow.json.gz"), "rt") as stream:
-        flow = json.load(stream)
-    group, = [g for g in flow["rootGroup"]["processGroups"] if any(p["name"] == "Genuine WebSocket" for p in g["processors"])]
-    source, = [p for p in group["processors"] if p["name"] == "Genuine WebSocket"]
-    jetty, = [s for s in group["controllerServices"] if s["name"] == "Genuine Jetty client"]
-    require(source["scheduledState"] == jetty["scheduledState"] == "DISABLED", "Genuine inlet must remain disabled")
-    values = {p["name"]: p.get("value") for c in flow["parameterContexts"] for p in c["parameters"] if p["name"] in GATES}
-    require(values == dict.fromkeys(GATES, "false"), "Genuine gates must all be false")
+    with lock(home / "private/live-demo.lock"):
+        restore_initial_nifi_state(run)
     folder = home / "private"
     key = private(folder / "proposed-live-hmac.key").stat()
     require(key.st_mode & 0o777 == 0o600 and key.st_size == 32, "Dedicated HMAC metadata differs")
@@ -207,6 +260,7 @@ def stop(run):
         if (run.state / "nifi-started").is_file():
             with lock(run.config["nifi_home"] / "private/live-demo.lock"):
                 run.nifi("stop")
+                restore_initial_nifi_state(run)
         require(not listening(NIFI_PORTS), "NiFi, cache or relay is still listening. Keep Kafka and Spark available.")
         if (run.state / "authorization.json").exists() and not (run.state / "attempt").exists():
             permit = private(run.state / "authorization.json")
