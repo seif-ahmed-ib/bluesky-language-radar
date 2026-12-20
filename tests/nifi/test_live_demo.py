@@ -14,6 +14,8 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import live_demo as live
+import live_mode_a as mode_a
+from g01_lifecycle import Interrupted, stop_signals
 
 
 def supervise(root):
@@ -88,6 +90,39 @@ class LauncherTest(unittest.TestCase):
             record.key.return_value = b"invalid-synthetic-key"
             with self.assertRaisesRegex(ValueError, "Invalid C01"):
                 live.verify_cut(SimpleNamespace(id="mode-a-fixture"), 1, 2)
+
+    def test_interrupt_between_publication_and_relay_restores_genuine_gates(self):
+        api = Mock()
+        api.call.side_effect = lambda path: {
+            "/group": {"component": {"parameterContext": {"id": "context"}}},
+            "/flow/processors/source/status": {"processorStatus": {"aggregateSnapshot": {"flowFilesOut": 0}}},
+            "/flow/group/status?recursive=true": {"processGroupStatus": {"aggregateSnapshot": {"flowFilesQueued": 0}}},
+        }[path]
+        processors = {"Genuine WebSocket": {"id": "source", "state": "DISABLED"},
+                      "Read complete manual ready files": {"id": "manual", "state": "STOPPED"}}
+        services = {"Genuine Jetty client": {"id": "jetty", "state": "DISABLED"},
+                    "G01 pinned relay TLS": {"id": "pin", "state": "DISABLED"}}
+        records = {}
+        run = SimpleNamespace(baseline=lambda: 1, latest=lambda: 1, watchdog=lambda: (1, 1),
+                              create=lambda name, value: records.update({name: value}))
+
+        def service_state(_api, service, state):
+            if (service, state) == ("pin", "ENABLED"):
+                signal.raise_signal(signal.SIGINT)
+
+        admin = SimpleNamespace(require=live.require, listeners=lambda: [], service_state=Mock(side_effect=service_state),
+                                await_result=lambda test, message, **_: live.require(test(), message))
+        controller = SimpleNamespace(m=admin, change_gate=Mock(), proc_state=Mock())
+        with patch.object(mode_a, "processor_maps", return_value=(processors, services)), \
+                patch.object(mode_a, "counters", return_value={}), patch.object(mode_a.subprocess, "Popen") as relay:
+            with stop_signals() as check, self.assertRaises(Interrupted):
+                mode_a.observe(api, controller, run, "/group", check)
+            relay.assert_not_called()
+        self.assertEqual([call.args[-1] for call in controller.change_gate.call_args_list], [True, False])
+        self.assertEqual([call.args[1:] for call in controller.proc_state.call_args_list],
+                         [("source", "STOPPED"), ("source", "DISABLED"), ("manual", "STOPPED")])
+        self.assertFalse(records["closure"]["complete_observation"])
+        self.assertIn("attempt", records)
 
     def test_spark_shutdown_targets_the_verified_child_and_records_its_cut(self):
         with tempfile.TemporaryDirectory() as area:
