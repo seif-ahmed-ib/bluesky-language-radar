@@ -52,8 +52,21 @@ GEMINI-M*.md
 *compatibility_audit_gemini*.md
 private-audit.md
 
+# Academic directory guides. Runtime data stays outside these guides.
+/input/**
+!/input/README.md
+!/input/manual/
+!/input/manual/README.md
+!/input/recorded/
+!/input/recorded/README.md
+/output/**
+!/output/README.md
+!/output/aggregates/
+!/output/aggregates/README.md
+/checkpoints/*
+!/checkpoints/README.md
+
 # Additional runtime storage
-/checkpoints/
 /nifi/content_repository/
 /nifi/provenance_repository/
 /nifi/flowfile_repository/

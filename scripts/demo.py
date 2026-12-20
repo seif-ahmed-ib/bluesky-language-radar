@@ -271,6 +271,20 @@ def expected_rows(records):
     return rows
 
 
+def show_paths(state, run_id):
+    profile = f"test-{run_id}"
+    locations = {
+        "Manual input ready": inbox_path(run_id) / "ready",
+        "Spark output": state / "output" / profile,
+        "Spark checkpoints": state / "checkpoints" / profile,
+    }
+    print(f"Isolated synthetic workspace {run_id}. A ready inbox may be empty after consumption.")
+    for label, path in locations.items():
+        windows = run("wslpath", "-w", str(path), capture_output=True, text=True).stdout.strip()
+        print(f"{label} ({'exists' if path.is_dir() else 'created by the adapter or Spark'}):")
+        print(f"  WSL: {path}\n  Explorer: {windows}")
+
+
 def audit(state, run_id, topic, reference):
     from confluent_kafka import Consumer, TopicPartition
 
@@ -309,7 +323,7 @@ def main():
     parser.add_argument("run_id", help="fresh name starting with demo-a- or demo-b-")
     parser.add_argument("action", choices=("init", "broker", "prepare", "watch", "spark", "adapter", "manual",
                                           "status", "audit", "stop-broker", "dashboard", "resume-a", "cache-init",
-                                          "cache-check"))
+                                          "cache-check", "paths"))
     parser.add_argument("tags", nargs="?")
     args = parser.parse_args()
     require(re.fullmatch(r"demo-[ab]-[a-z0-9][a-z0-9-]{0,38}", args.run_id), "Use a demo-a-* or demo-b-* run ID.")
@@ -326,6 +340,9 @@ def main():
         init(state, config)
         return
     require(state.stat().st_uid == os.getuid() and not state.stat().st_mode & 0o077, "Demo directory must be owner-only.")
+    if args.action == "paths":
+        show_paths(state, args.run_id)
+        return
     if args.action == "dashboard":
         os.execl("/bin/bash", "bash", str(ROOT / "dashboard/run.sh"), "--output",
                  str(state / "output" / f"test-{args.run_id}"), "--source", "synthetic")
