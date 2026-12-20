@@ -2,6 +2,7 @@
 
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 import signal
 import subprocess
@@ -123,6 +124,97 @@ class LauncherTest(unittest.TestCase):
                          [("source", "STOPPED"), ("source", "DISABLED"), ("manual", "STOPPED")])
         self.assertFalse(records["closure"]["complete_observation"])
         self.assertIn("attempt", records)
+
+    def test_observation_deadline_requires_healthy_final_connection_and_monitor(self):
+        cases = (
+            ("healthy", None),
+            ("disconnected at deadline", "session dropped"),
+            ("disconnected during final checks", "session dropped"),
+            ("stale monitor at deadline", "Monitor is stale"),
+        )
+        for outcome, failure in cases:
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as area:
+                self.check_observation_deadline(Path(area), outcome, failure)
+
+    def check_observation_deadline(self, state, outcome, failure):
+        clock = 0
+        deadline = None
+        running = False
+        final_samples = 0
+        records = {}
+
+        @contextmanager
+        def simulate_timer(_seconds, error):
+            nonlocal deadline
+            if not isinstance(error, TimeoutError):
+                deadline = error
+            yield
+
+        def expire(_seconds):
+            nonlocal clock
+            clock = 600
+            raise deadline
+
+        def launch(*_args, **_kwargs):
+            nonlocal running
+            running = True
+            return SimpleNamespace(poll=lambda: None if running else 0)
+
+        def stop(_relay):
+            nonlocal running
+            running = False
+
+        def sockets(*_args, **_kwargs):
+            if clock == 600 and (outcome == "disconnected at deadline" or
+                                 outcome == "disconnected during final checks" and final_samples):
+                return ""
+            return "0 0 127.0.0.1:40000 127.0.0.1:18444\n"
+
+        def watchdog():
+            nonlocal final_samples
+            if clock == 600:
+                final_samples += 1
+                if outcome == "stale monitor at deadline":
+                    raise ValueError("Monitor is stale")
+            return 1, 1
+
+        health = {"flowFilesQueued": 0, "connectionStatusSnapshots": [
+            {"connectionStatusSnapshot": {"id": str(i), "sourceName": "Count received", "destinationName": "Next",
+                                          "flowFilesQueued": 0, "bytesQueued": 0}}
+            for i in range(59)
+        ]}
+        receipt = iter((0, 1))
+        api = Mock()
+        api.call.side_effect = lambda path: {
+            "/group": lambda: {"component": {"parameterContext": {"id": "context"}}},
+            "/flow/processors/source/status": lambda: {"processorStatus": {"aggregateSnapshot": {"flowFilesOut": next(receipt)}}},
+            "/flow/group/status?recursive=true": lambda: {"processGroupStatus": {"aggregateSnapshot": health}},
+        }[path]()
+        processors = {"Genuine WebSocket": {"id": "source", "state": "DISABLED"},
+                      "Read complete manual ready files": {"id": "manual", "state": "STOPPED"}}
+        services = {"Genuine Jetty client": {"id": "jetty", "state": "DISABLED"},
+                    "G01 pinned relay TLS": {"id": "pin", "state": "DISABLED"}}
+        admin = SimpleNamespace(require=live.require,
+                                listeners=lambda: ["LISTEN 0 1 127.0.0.1:18444 0.0.0.0:*"] if running else [],
+                                service_state=Mock(), await_result=lambda test, message, **_: live.require(test(), message))
+        controller = SimpleNamespace(m=admin, change_gate=Mock(), proc_state=Mock())
+        run = SimpleNamespace(state=state, config={"haproxy": "fixture", "relay_home": state, "relay_lib": state},
+                              baseline=lambda: 1, latest=lambda: 1, watchdog=watchdog,
+                              create=lambda name, value: records.update({name: value}))
+        with patch.object(mode_a, "processor_maps", return_value=(processors, services)), \
+                patch.object(mode_a, "counters", return_value={}), patch.object(mode_a, "timer", simulate_timer), \
+                patch.object(mode_a, "stop_relay", stop), patch.object(mode_a.subprocess, "Popen", launch), \
+                patch.object(mode_a.subprocess, "check_output", sockets), \
+                patch.object(mode_a.time, "monotonic", lambda: clock), patch.object(mode_a.time, "sleep", expire):
+            if failure:
+                with self.assertRaisesRegex(ValueError, failure):
+                    mode_a.observe(api, controller, run, "/group", lambda: None)
+            else:
+                mode_a.observe(api, controller, run, "/group", lambda: None)
+        self.assertIs(records["closure"]["complete_observation"], failure is None)
+        self.assertEqual(records["closure"]["observation_seconds"], 600)
+        self.assertFalse(running)
+        self.assertEqual([call.args[-1] for call in controller.change_gate.call_args_list], [True, False])
 
     def test_spark_shutdown_targets_the_verified_child_and_records_its_cut(self):
         with tempfile.TemporaryDirectory() as area:

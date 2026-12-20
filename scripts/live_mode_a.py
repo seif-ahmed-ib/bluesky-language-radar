@@ -111,21 +111,26 @@ def observe(api, controller, run, group, check_stop):
                 raise ValueError("HAProxy exited before listener readiness")
             time.sleep(0.15)
 
+    def check_connection():
+        m.require(relay.poll() is None and session_ports() == ports, "Relay or source session dropped or reconnected")
+
+    def check_health():
+        check_stop()
+        check_connection()
+        run.watchdog()
+        status = snapshot()
+        queues = [entry["connectionStatusSnapshot"] for entry in status["connectionStatusSnapshots"]]
+        m.require(len(queues) == 59, "Incomplete queue telemetry")
+        watch_queues(queues, since)
+        observed = counters(api)
+        m.require(all(observed.get(key, 0) == before.get(key, 0) for key in
+                      ("publish_failed", "pending_classification", "source_failure", "adapter_failure")),
+                  "NiFi reported a source or delivery failure")
+
     def watch_session():
         manual_open = False
-        since = {}
         while True:
-            check_stop()
-            m.require(relay.poll() is None and session_ports() == ports, "Relay or source session dropped or reconnected")
-            run.watchdog()
-            status = snapshot()
-            queues = [entry["connectionStatusSnapshot"] for entry in status["connectionStatusSnapshots"]]
-            m.require(len(queues) == 59, "Incomplete queue telemetry")
-            watch_queues(queues, since)
-            observed = counters(api)
-            m.require(all(observed.get(key, 0) == before.get(key, 0) for key in
-                          ("publish_failed", "pending_classification", "source_failure", "adapter_failure")),
-                      "NiFi reported a source or delivery failure")
+            check_health()
             if not manual_open and time.monotonic() >= started + 120:
                 controller.proc_state(api, manual, "RUNNING")
                 run.create("manual-window", {"deadline_monotonic": started + 600})
@@ -147,6 +152,7 @@ def observe(api, controller, run, group, check_stop):
     relay = None
     completed = False
     started = None
+    since = {}
     stop_reason = "activation incomplete"
     try:
         controller.change_gate(api, context, True)
@@ -182,9 +188,13 @@ def observe(api, controller, run, group, check_stop):
             with timer(max(0.001, started + 600 - time.monotonic()), ObservationDeadline()):
                 watch_session()
         except ObservationDeadline:
+            # The alarm can interrupt a health check. Use fresh checks before
+            # accepting the interval, then stop intake in the common cleanup.
+            check_health()
+            check_connection()
             check_stop()
             completed = True
-            stop_reason = "600-second timer"
+            stop_reason = "600-second timer and final health checks"
     except Exception as error:
         stop_reason = type(error).__name__
         raise
