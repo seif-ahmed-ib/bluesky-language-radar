@@ -180,7 +180,7 @@ def observe(api, controller, run, group, check_stop):
                 controller.proc_state(api, manual, "RUNNING")
                 run.create("manual-window", {"deadline_monotonic": started + 600})
                 manual_open = True
-                print("MANUAL NOW: submit the single approved marker in CMD 4.", flush=True)
+                print("MANUAL NOW: run blr manual in CMD 4 under this session’s manual policy.", flush=True)
             time.sleep(0.3)
 
     before = sample_counters()

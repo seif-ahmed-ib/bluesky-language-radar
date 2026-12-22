@@ -81,6 +81,7 @@ class BlrTest(unittest.TestCase):
             self.assertEqual(self.run.read("authorization.json")["baseline"], 25032)
             self.assertEqual(self.run.read("authorization.json")["commit"], self.sha)
             self.assertIs(self.run.read("authorization.json")["academic_clearance"], True)
+            self.assertEqual(self.run.read("authorization.json")["manual_policy"], live.EXAMINER_POLICY)
             with self.assertRaisesRegex(ValueError, "already been issued"):
                 blr.confirm(self.run)
             self.assertEqual(prompt.call_count, 2)
