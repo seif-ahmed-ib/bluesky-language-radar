@@ -25,14 +25,14 @@ The firewall read may need your existing WSL sudo password. The launcher perform
 
 ## Activate and demonstrate
 
-After checking the canvas, type **`ACTIVATE`** in CMD 5 only if the leader approved this specific run and its academic clearance applies. This single confirmation creates the owner-only, one-shot authorization for the current commit and discovered baseline. The launcher applies the approved cache settings and connects the genuine input. Wait for `T0`, the first confirmed genuine receipt. The 600-second observation begins at T0.
+After checking the canvas, type **`ACTIVATE`** in CMD 5 only if the leader approved this specific run and its academic clearance applies. This single confirmation creates the owner-only, one-shot authorization for the current commit and discovered baseline, including exactly one examiner-selected manual marker. The launcher applies the approved cache settings and connects the genuine input. Wait for `T0`, the first confirmed genuine receipt. The 600-second observation begins at T0.
 
-When CMD 5 prints **`MANUAL NOW`**, type `blr manual` in CMD 4. This submits the single approved `en, ar` marker through NiFi. Show the NiFi ACK counter, Kafka/Spark reconciliation and matching live Spark/Streamlit window. Language percentages use posts as the denominator, so one multilingual post can contribute to several percentages.
+When CMD 5 prints **`MANUAL NOW`**, type `blr manual` in CMD 4. Let the examiner type one to three language tags at the prompt (for example, `ja ar` or `pt-BR`). The CLI normalizes and deduplicates them and rejects empty, invalid or over-limit input without writing a file. The single authorized submission goes through the existing private NiFi inbox while genuine intake is active. Submit promptly after the window opens; do not wait until closure. A historical authorization without the new manual policy retains its fixed `en, ar` behavior. Show the NiFi ACK counter, Kafka/Spark reconciliation and matching live Spark/Streamlit window. Language percentages use posts as the denominator, so one multilingual post can contribute to several percentages.
 
 ## Reconcile and stop
 
 1. Wait for CMD 5 to confirm closure. For an early stop, press **Ctrl+C in CMD 5**. Keep the window open for automated cleanup. Genuine capture and replay stay disabled.
-2. In the free CMD 4 or CMD 5, run `blr audit`. It compares NiFi acknowledgements, the exact Kafka offset cut and Spark's processed end, and reports the manual marker offset when present.
+2. In the free CMD 4 or CMD 5, run `blr audit`. It compares NiFi acknowledgements, the exact Kafka offset cut and Spark's processed end, and reports the manual marker offset and its normalized languages when present. New examiner-scoped runs require exactly one matching marker. Capture the prompt, NiFi read and ACK, and Spark/dashboard update (measure elapsed time; aim for one minute).
 3. In the same CMD, run `blr stop`. It stops only this session's services, verifies Spark's graceful stop, and stops Kafka last. It preserves logs, offsets and checkpoints. Close Chrome when you are done.
 4. On any failed gate, use `blr stop` and retain the evidence. If it reports that intake or Spark has not stopped, leave Kafka available while resolving the issue. Treat an interrupted observation as partial. A new genuine attempt requires a fresh approved session.
 

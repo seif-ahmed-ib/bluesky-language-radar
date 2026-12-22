@@ -30,6 +30,8 @@ JARS = (
 )
 SETTINGS = ("java21", "java11", "kafka_home", "kafka_config", "spark_home", "ivy_jars", "python",
             "dashboard_python", "nifi_home", "relay_home", "haproxy", "relay_lib", "admin_dir", "chrome")
+EXAMINER_POLICY = "single-examiner-language-marker"
+LEGACY_POLICY = "fixed-en-ar"
 ADMIN_FILES = ("final-mode-a-maintenance.py", "final-mode-a-arm.py", "final-mode-a-operator.py")
 
 
@@ -126,6 +128,7 @@ class Run:
         require(clean and permit["run"] == self.id and permit["commit"] == sha and permit["baseline"] == self.baseline()
                 and permit["academic_clearance"] is True and now() < datetime.fromisoformat(permit["expires_utc"]),
                 "Authorization must match the clean checkout, new run, starting offset and unexpired clearance")
+        manual_policy(permit)
         require(not (self.state / "attempt").exists(), "This authorization was already attempted")
 
     def latest(self):
@@ -273,16 +276,60 @@ def spark(run):
         require(master_ok, "Effective Spark master/profile was not verified")
 
 
+def manual_policy(permit):
+    policy = permit.get("manual_policy", LEGACY_POLICY)
+    require(policy in (LEGACY_POLICY, EXAMINER_POLICY), "Unrecognized authorized manual input policy")
+    return policy
+
+
+def examiner_tags(text):
+    records = load_helper(ROOT / "producer/src/records.py")
+    candidates = [tag for tag in re.split(r"[,\s]+", text, flags=re.ASCII) if tag]
+    tags, invalid, capped = records.normalize_languages(candidates)
+    require(tags and not invalid and not capped,
+            "Enter one to three distinct usable language tags; no file was submitted")
+    return tags
+
+
+def expected_manual_tags(run):
+    policy = manual_policy(run.read("authorization.json"))
+    attempt = run.read("manual-attempt")
+    if policy == LEGACY_POLICY:
+        require(attempt.get("languages", ["en", "ar"]) == ["en", "ar"], "Unexpected legacy manual receipt")
+        return ["en", "ar"]
+    tags = attempt.get("languages")
+    require(isinstance(tags, list) and all(isinstance(tag, str) for tag in tags)
+            and examiner_tags(" ".join(tags)) == tags, "Invalid examiner manual receipt")
+    return tags
+
+
 def manual(run):
-    with lock(run.state / "manual.lock"):
+    def check_window():
         require_live_lock(run.state / "observation.lock", "Genuine observation is not active")
-        require(not (run.state / "intake-closed").exists(), "Manual window is closed")
+        require(not any((run.state / name).exists() for name in ("intake-closed", "stopping")),
+                "Manual window is closed")
+        require((run.state / "attempt").exists(), "Genuine activation was not attempted")
         window = run.read("manual-window")
-        require(time.monotonic() < window["deadline_monotonic"], "Manual window expired")
+        # Leave time for the bounded writer before the observation ends.
+        require(time.monotonic() + 10 < window["deadline_monotonic"], "Manual window expired or too near closure")
         run.watchdog()
-        run.create("manual-attempt", {"utc": utc()})
+
+    with lock(run.state / "manual.lock"):
+        check_window()
+        require(not (run.state / "manual-attempt").exists(), "The single authorized manual attempt was already used")
+        permit = run.read("authorization.json")
+        require(permit["run"] == run.id and permit["academic_clearance"] is True
+                and now() < datetime.fromisoformat(permit["expires_utc"]), "Manual authorization is absent or expired")
+        policy = manual_policy(permit)
+        tags = examiner_tags(input("Examiner language tags (1–3, comma or space separated): ")) if policy == EXAMINER_POLICY else ["en", "ar"]
+        # A user may take time at the prompt. Recheck all live guards before writing.
+        check_window()
+        require(now() < datetime.fromisoformat(permit["expires_utc"]), "Manual authorization expired")
+        require(run.read("authorization.json") == permit, "Manual authorization changed")
+        run.create("manual-attempt", {"utc": utc(), "languages": tags})
         subprocess.run([run.config["python"], "-B",
-                        run.config["nifi_home"] / "private/manual-cli/producer/src/manual_input.py", "en, ar"], check=True)
+                        run.config["nifi_home"] / "private/manual-cli/producer/src/manual_input.py",
+                        ", ".join(tags)], check=True, timeout=5)
 
 
 def verify_relay(run, live_configuration=False):
@@ -340,9 +387,12 @@ def audit(run):
     modes, manual_offset = verify_cut(run, start, end)
     require(modes["manual"] == int((run.state / "manual-attempt").exists()),
             "The authorized manual submission and Kafka marker did not reconcile")
+    if manual_policy(run.read("authorization.json")) == EXAMINER_POLICY:
+        require(modes["manual"] == 1, "The examiner-selected manual marker is missing")
     result = {"start": start, "end": end, "spark": spark_end, "lag": 0, "acknowledged": end - start,
               "complete_observation": closure["complete_observation"], "source_modes": modes,
-              "manual_offset": manual_offset}
+              "manual_offset": manual_offset,
+              "manual_languages": expected_manual_tags(run) if manual_offset is not None else []}
     run.create("offset-audit", result)
     print("PASS stable offsets and ACK reconciliation " + json.dumps(result))
 
@@ -372,7 +422,8 @@ def verify_cut(run, start, end):
             require(mode in modes, "Unexpected source mode in the live cut")
             modes[mode] += 1
             if mode == "manual":
-                require(set(value["languages"]) == {"en", "ar"}, "Unexpected tags in the authorized manual marker")
+                require(set(value["languages"]) == set(expected_manual_tags(run)),
+                        "Unexpected tags in the authorized manual marker")
                 marker_offset = offset
         low, high = consumer.get_watermark_offsets(partition, timeout=5)
         require(low <= start and end == high and modes["manual"] <= 1, "Watermark or manual count changed during audit")

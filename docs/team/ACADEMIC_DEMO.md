@@ -30,4 +30,4 @@ Those four valid inputs give cut `[0,7)`: three fixture values and four manual v
 3. Press Ctrl+C in CMD 3 and wait for `BLR_STOP`. For a [compatible restart](DEMO_RUNBOOK.md#drain-or-demonstrate-a-compatible-restart) keep Kafka available and reuse the same run ID. Use a fresh ID for a new checkpoint.
 4. From CMD 2 run `scripts\demo.cmd %RUN% stop-broker`. Allow CMD 1 to return and retain the isolated Kafka store and checkpoint.
 
-The separately governed [six-tab genuine procedure](QUICK_START.md) retains its single approved `en/ar` marker. Arbitrary manual input with genuine intake requires separate approval. [Setup and prerequisites](DEMO_RUNBOOK.md#five-cmd-synthetic-demonstration) · [Course decisions](ACADEMIC_DECISIONS.md)
+The separately governed [six-tab genuine procedure](QUICK_START.md) supports one examiner-selected marker only under a fresh authorization explicitly covering that policy. Historical approvals retain the fixed `en/ar` scope. Synthetic rehearsals are not evidence of examiner-chosen input during genuine intake. [Setup and prerequisites](DEMO_RUNBOOK.md#five-cmd-synthetic-demonstration) · [Course decisions](ACADEMIC_DECISIONS.md)

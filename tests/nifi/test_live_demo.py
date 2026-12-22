@@ -60,6 +60,108 @@ class LauncherTest(unittest.TestCase):
                 live.manual(run)
             command.assert_not_called()
 
+    def examiner_run(self, area, policy=live.EXAMINER_POLICY):
+        root = Path(area)
+        run = SimpleNamespace(state=root, id="mode-a-fixture",
+                              config={"python": Path(sys.executable), "nifi_home": root},
+                              watchdog=Mock())
+        def create(name, value):
+            with (root / name).open("x") as out:
+                json.dump(value, out)
+        run.create = create
+        run.read = lambda name: json.loads((root / name).read_text())
+        permit = {"run": run.id, "academic_clearance": True, "expires_utc": "2090-01-01T00:00:00+00:00"}
+        if policy is not None:
+            permit["manual_policy"] = policy
+        create("authorization.json", permit)
+        create("attempt", {})
+        create("manual-window", {"deadline_monotonic": time.monotonic() + 100})
+        return run
+
+    def test_examiner_selected_marker_uses_real_private_file_writer_once(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as area:
+            run = self.examiner_run(area)
+            cli = run.state / "private/manual-cli"
+            (cli / "producer/src").mkdir(parents=True)
+            (cli / "config").mkdir()
+            for relative in ("producer/src/manual_input.py", "producer/src/records.py", "config/project.example.json"):
+                shutil.copyfile(live.ROOT / relative, cli / relative)
+            with live.lock(run.state / "observation.lock"), patch("builtins.input", return_value="PT-BR ja pt") as prompt:
+                live.manual(run)
+                with self.assertRaisesRegex(ValueError, "already used"):
+                    live.manual(run)
+            self.assertEqual(prompt.call_count, 1)
+            files = list((cli / "runtime/inbox/ready").glob("*.json"))
+            self.assertEqual(len(files), 1)
+            self.assertEqual(json.loads(files[0].read_text())["langs"], ["pt", "ja"])
+            self.assertEqual(run.read("manual-attempt")["languages"], ["pt", "ja"])
+            self.assertEqual(live.expected_manual_tags(run), ["pt", "ja"])
+
+    def test_invalid_examiner_input_does_not_consume_attempt(self):
+        for value in ("", "123 ???", "en ???", "en ar ja fr"):
+            with self.subTest(value=value), tempfile.TemporaryDirectory() as area:
+                run = self.examiner_run(area)
+                with live.lock(run.state / "observation.lock"), patch("builtins.input", return_value=value), \
+                        patch.object(live.subprocess, "run") as command:
+                    with self.assertRaisesRegex(ValueError, "usable language tags"):
+                        live.manual(run)
+                    command.assert_not_called()
+                self.assertFalse((run.state / "manual-attempt").exists())
+
+    def test_expiry_or_closure_while_examiner_types_blocks_write(self):
+        for marker in ("intake-closed", "stopping", "expiry", "unhealthy"):
+            with self.subTest(marker=marker), tempfile.TemporaryDirectory() as area:
+                run = self.examiner_run(area)
+                def answer(_):
+                    if marker == "expiry":
+                        (run.state / "manual-window").write_text(json.dumps({"deadline_monotonic": 0}))
+                    elif marker == "unhealthy":
+                        run.watchdog.side_effect = ValueError("unhealthy")
+                    else:
+                        run.create(marker, {})
+                    return "ja"
+                with live.lock(run.state / "observation.lock"), patch("builtins.input", side_effect=answer), \
+                        patch.object(live.subprocess, "run") as command:
+                    with self.assertRaises(ValueError):
+                        live.manual(run)
+                    command.assert_not_called()
+                self.assertFalse((run.state / "manual-attempt").exists())
+
+    def test_historical_scope_stays_fixed_and_unknown_policy_rejected(self):
+        for policy in (None, "unknown"):
+            with self.subTest(policy=policy), tempfile.TemporaryDirectory() as area:
+                run = self.examiner_run(area, policy)
+                with live.lock(run.state / "observation.lock"), patch("builtins.input") as prompt, \
+                        patch.object(live.subprocess, "run") as command:
+                    if policy is None:
+                        live.manual(run)
+                        self.assertEqual(command.call_args.args[0][-1], "en, ar")
+                        self.assertEqual(live.expected_manual_tags(run), ["en", "ar"])
+                    else:
+                        with self.assertRaisesRegex(ValueError, "Unrecognized"):
+                            live.manual(run)
+                        command.assert_not_called()
+                    prompt.assert_not_called()
+
+    def test_examiner_audit_requires_marker_and_records_selected_tags(self):
+        with tempfile.TemporaryDirectory() as area:
+            run = self.examiner_run(area)
+            run.config["python"] = Path(sys.prefix) / "bin/python"
+            run.baseline = lambda: 1
+            run.latest = lambda: 2
+            run.processed = lambda: (2, 1, "fixture")
+            run.create("closure", {"deltas": {"acknowledged": 1}, "complete_observation": True})
+            with patch.object(live, "verify_cut", return_value=({"live": 1, "manual": 0}, None)):
+                with self.assertRaisesRegex(ValueError, "examiner-selected"):
+                    live.audit(run)
+            self.assertFalse((run.state / "offset-audit").exists())
+            run.create("manual-attempt", {"languages": ["ja"], "utc": "fixture"})
+            with patch.object(live, "verify_cut", return_value=({"live": 0, "manual": 1}, 1)):
+                live.audit(run)
+            self.assertEqual(run.read("offset-audit")["manual_languages"], ["ja"])
+            self.assertEqual(run.read("offset-audit")["manual_offset"], 1)
+
     def test_stale_spark_progress_stays_unhealthy_even_with_zero_lag(self):
         with tempfile.TemporaryDirectory() as area:
             run = object.__new__(live.Run)
@@ -108,14 +210,22 @@ class LauncherTest(unittest.TestCase):
         consumer.poll.return_value = record
         backend = SimpleNamespace(Consumer=Mock(return_value=consumer),
                                   TopicPartition=lambda topic, partition: SimpleNamespace(topic=topic, partition=partition))
+        run = SimpleNamespace(id="mode-a-fixture", read=lambda name: {} if name == "authorization.json" else {"utc": "historical"})
         with patch.dict(sys.modules, confluent_kafka=backend):
-            counts, manual_offset = live.verify_cut(SimpleNamespace(id="mode-a-fixture"), 1, 2)
+            counts, manual_offset = live.verify_cut(run, 1, 2)
             self.assertEqual((counts, manual_offset), ({"live": 0, "manual": 1}, 1))
             self.assertFalse(backend.Consumer.call_args.args[0]["enable.auto.commit"])
             consumer.commit.assert_not_called()
+            run.read = lambda name: {"manual_policy": live.EXAMINER_POLICY} if name == "authorization.json" else {"languages": ["ja"]}
+            with self.assertRaisesRegex(ValueError, "Unexpected tags"):
+                live.verify_cut(run, 1, 2)
+            value = json.loads(record.value.return_value)
+            value["languages"] = ["ja"]
+            record.value.return_value = json.dumps(value).encode()
+            self.assertEqual(live.verify_cut(run, 1, 2)[1], 1)
             record.key.return_value = b"invalid-synthetic-key"
             with self.assertRaisesRegex(ValueError, "Invalid C01"):
-                live.verify_cut(SimpleNamespace(id="mode-a-fixture"), 1, 2)
+                live.verify_cut(run, 1, 2)
 
     def test_interrupt_between_publication_and_relay_restores_genuine_gates(self):
         api = Mock()

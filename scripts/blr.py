@@ -216,6 +216,7 @@ def confirm(run):
     verify_baseline()
     print(f"Session {run.id} at Kafka and Spark offset {baseline}. This confirmation spends one approval.")
     print("Confirm only if you hold the leader's approval for this exact run and the applicable academic clearance.")
+    print("This new approval includes exactly one examiner-selected manual marker (1–3 normalized language tags).")
     require(input("Type ACTIVATE to confirm both and begin the 600-second observation: ") == "ACTIVATE",
             "Activation was declined")
     with lock(RUNTIME / "blr-launch.lock"):
@@ -224,6 +225,7 @@ def confirm(run):
         require(checkout() == sha, "Checkout changed after confirmation")
         run.create("authorization.json", {"run": run.id, "commit": sha, "baseline": baseline,
                                           "academic_clearance": True,
+                                          "manual_policy": live.EXAMINER_POLICY,
                                           "expires_utc": (live.now() + timedelta(hours=1)).isoformat()})
 
 
